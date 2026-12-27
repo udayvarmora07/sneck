@@ -754,11 +754,7 @@ def cmd_doctor(args, store: Store) -> int:
     if scope == "all":
         for s in report["scopes"]:
             print(f"  {_display(s['label'])} ({_display(s['id'])}): {s['count']} skills at {_home_display(s['path'])}")
-        if report["duplicates"]:
-            print(f"  {len(report['duplicates'])} skill name(s) present in multiple scopes:")
-            for d in report["duplicates"]:
-                flag = " (descriptions differ)" if d["descriptions_differ"] else ""
-                print(f"    {d['name']}: {', '.join(d['scopes'])}{flag}")
+        _print_doctor_duplicates(report["duplicates"])
         if any(item.get("section") == "scopes/duplicates" for item in report.get("degraded", [])):
             print("  scope and duplicate summary unavailable; inspect diagnostics", file=sys.stderr)
     if hygiene:
@@ -767,6 +763,22 @@ def cmd_doctor(args, store: Store) -> int:
         cli_render.render_hygiene_text(report["hygiene"])
         return EXIT_OK
     return EXIT_OK if report.get("ok") else EXIT_ERROR
+
+
+def _print_doctor_duplicates(duplicates: list[dict]) -> None:
+    """Name every shared skill, and say which ones are not the same everywhere."""
+    if not duplicates:
+        return
+    print(f"  {len(duplicates)} skill name(s) present in multiple scopes:")
+    differing = 0
+    for row in duplicates:
+        differs = row["documents_differ"] or row["descriptions_differ"]
+        differing += differs
+        flag = colors.COLORS.yellow(" (copies differ)") if differs else ""
+        print(f"    {_display(row['name'])}: {', '.join(row['scopes'])}{flag}")
+    if differing:
+        verb = "has copies that differ" if differing == 1 else "have copies that differ"
+        print(f"  {differing} of them {verb}. To compare and fix them, run: sneck webui")
 
 
 def _print_global_doctor_ok(report: dict) -> None:

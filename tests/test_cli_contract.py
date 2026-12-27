@@ -422,6 +422,25 @@ class DoctorScopeCliTests(unittest.TestCase):
         self.assertIn("duplicates", report)
         self.assertEqual(report["duplicates"][0]["scopes"], ["agents", "global"])
 
+    def test_scope_all_names_the_skills_whose_copies_differ(self):
+        self.assertEqual(self.invoke(["create", "same", "-d", "One text"])[0], cli.EXIT_OK)
+        self.assertEqual(self.invoke(["create", "drifted", "-d", "One text"])[0], cli.EXIT_OK)
+        agents = Path(self.tmp.name) / ".agents" / "skills"
+        self.assertEqual(self.invoke(["sync", "same", "--to", "agents"])[0], cli.EXIT_OK)
+        self.assertEqual(self.invoke(["sync", "drifted", "--to", "agents"])[0], cli.EXIT_OK)
+        code, out, _ = self.invoke(["doctor", "--scope", "all"])
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertNotIn("differ", out)
+
+        with (agents / "drifted" / "SKILL.md").open("a", encoding="utf-8") as document:
+            document.write("Skip generated files.\n")
+        code, out, _ = self.invoke(["doctor", "--scope", "all"])
+
+        self.assertEqual(code, cli.EXIT_OK)
+        self.assertIn("    drifted: agents, global (copies differ)\n", out)
+        self.assertIn("    same: agents, global\n", out)
+        self.assertIn("  1 of them has copies that differ. To compare and fix them, run: sneck webui\n", out)
+
     def test_scope_all_json_reports_duplicate_enrichment_degradation(self):
         with mock.patch("sneck.scopes.find_duplicates", side_effect=RuntimeError("boom")):
             code, out, err = self.invoke(["doctor", "--scope", "all", "--json"])

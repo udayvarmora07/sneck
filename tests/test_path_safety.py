@@ -551,6 +551,48 @@ class PathSafetyMutationGapTests(unittest.TestCase):
         shared.chmod(0o1777)  # a sticky shared directory, like /tmp, is allowed above the root
         self.assertEqual(path_safety.trusted_root(data), data)
 
+    @unittest.skipUnless(hasattr(os, "listxattr"), "Linux user-private groups")
+    def test_only_a_group_with_nobody_else_in_it_counts_as_private(self):
+        import grp
+        import pwd
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        from sneck import path_safety
+
+        def answer(*, mode=0o40775, owner=1000, gid=1000, primary=1000, name="sam", members=(),
+                   other_groups=(), other_users=(), xattrs=()):
+            user = NS(pw_name="sam", pw_uid=1000, pw_gid=primary)
+            group = NS(gr_name=name, gr_gid=gid, gr_mem=list(members))
+            with mock.patch.object(pwd, "getpwuid", return_value=user), \
+                    mock.patch.object(pwd, "getpwall", return_value=[user, *other_users]), \
+                    mock.patch.object(grp, "getgrgid", return_value=group), \
+                    mock.patch.object(grp, "getgrall", return_value=[group, *other_groups]), \
+                    mock.patch.object(path_safety.os, "listxattr", side_effect=(
+                        xattrs if isinstance(xattrs, OSError) else [list(xattrs)])):
+                return path_safety._only_owner_can_write(
+                    self.root, NS(st_mode=mode, st_uid=owner, st_gid=gid), 1000)
+
+        self.assertTrue(answer())
+        self.assertTrue(answer(members=("sam",), xattrs=("user.note",)))
+        for case, refused in {
+            "world-writable": {"mode": 0o40777},
+            "owned by root": {"owner": 0},
+            "a group that is not the user's own": {"primary": 100},
+            "a shared primary group": {"name": "users"},
+            "someone else is a member": {"members": ("sam", "bob")},
+            "a second group line with the same number": {
+                "other_groups": (NS(gr_name="team", gr_gid=1000, gr_mem=["bob"]),)},
+            "someone else has it as primary group": {
+                "other_users": (NS(pw_name="bob", pw_uid=1001, pw_gid=1000),)},
+            "an ACL, whose mask shows as group bits": {"xattrs": ("system.posix_acl_access",)},
+            "a filesystem that cannot answer": {"xattrs": OSError(95, "not supported")},
+        }.items():
+            with self.subTest(case):
+                self.assertFalse(answer(**refused))
+        with mock.patch.object(pwd, "getpwuid", side_effect=KeyError(1000)):
+            self.assertFalse(path_safety._only_owner_can_write(
+                self.root, NS(st_mode=0o40775, st_uid=1000, st_gid=1000), 1000))
+
 
 class LinkDetectionTests(unittest.TestCase):
     def test_reparse_point_is_a_link_even_without_is_junction(self):

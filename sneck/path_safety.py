@@ -107,12 +107,48 @@ def tighten_private_root(root: Path, *, label: str = "data root") -> Path | None
     return target
 
 
-def trusted_root(root: Path, *, label: str = "data root") -> Path:
+def _only_owner_can_write(path: Path, info, uid: int) -> bool:
+    """Whether a group-writable folder is still writable by its owner alone.
+
+    Linux often gives each user a group of their own and a umask of 002, so uv,
+    pipx or ``mkdir`` leave ``~/.local/share`` group-writable for a group nobody
+    else is in. Debian's OpenSSH makes the same exception. Any doubt is a no:
+    an ACL (its mask shows up as the group bits), an unknown group, no xattrs.
+    """
+    if info.st_uid != uid or info.st_mode & stat.S_IWOTH or not hasattr(os, "listxattr"):
+        return False
+    try:
+        import grp
+        import pwd
+
+        user = pwd.getpwuid(uid)
+        if user.pw_gid != info.st_gid or grp.getgrgid(info.st_gid).gr_name != user.pw_name:
+            return False
+        if any("acl" in name for name in os.listxattr(path)):
+            return False
+        members = {name for group in grp.getgrall() if group.gr_gid == info.st_gid for name in group.gr_mem}
+        members.update(entry.pw_name for entry in pwd.getpwall() if entry.pw_gid == info.st_gid)
+    except (ImportError, KeyError, OSError):
+        return False
+    return members <= {user.pw_name}
+
+
+def _others_can_write(path: Path, info, uid: int, *, above: bool, private_group: bool) -> bool:
+    """*above* allows a sticky shared folder; *private_group* a group of one."""
+    if not info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        return False
+    if above and info.st_mode & stat.S_ISVTX:
+        return False
+    return not (private_group and _only_owner_can_write(path, info, uid))
+
+
+def trusted_root(root: Path, *, label: str = "data root", parent_only: bool = False) -> Path:
     """Return a canonical root only when it is safe to read and write.
 
     The root is the boundary for every containment check, so it and its nearest
     existing ancestor must be private; shared sticky directories such as
-    ``/tmp`` are allowed only above that.
+    ``/tmp`` are allowed only above that. ``parent_only`` marks a folder that
+    will only hold the root, which may keep its owner's private group.
     """
     try:
         candidate = Path(root).expanduser().resolve(strict=False)
@@ -142,9 +178,9 @@ def trusted_root(root: Path, *, label: str = "data root") -> Path:
                     raise ValueError(
                         f"unsafe {label}: {_root_path_display(component)} is owned by another user"
                     )
-                writable = info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
-                if writable and not (
-                    info.st_mode & stat.S_ISVTX and component != existing
+                if _others_can_write(
+                    component, info, uid,
+                    above=component != existing, private_group=parent_only or component != candidate,
                 ):
                     raise ValueError(
                         f"unsafe {label}: {_root_path_display(component)} is writable by another user"

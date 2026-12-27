@@ -61,7 +61,7 @@ def data_dir() -> Path:
             base = home_dir() / ".local" / "share"
     # Validate the base before appending, so ``/`` or ``/tmp`` is rejected even
     # when the manager directory does not exist yet.
-    selected = trusted_root(base)
+    selected = trusted_root(base, parent_only=True)
     manager = earlier_names.adopt_library(selected / MANAGER_DIR)
     try:
         return trusted_root(manager)

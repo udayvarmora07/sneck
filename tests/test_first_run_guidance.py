@@ -113,12 +113,12 @@ class FirstRunGuidanceTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "posix", "POSIX permission remedy")
     def test_group_writable_data_base_has_a_quoted_exact_remedy(self):
         base = self.root / "my data's files"
-        base.mkdir(mode=0o775)
-        base.chmod(0o775)
+        base.mkdir(mode=0o777)
+        base.chmod(0o777)
         code, out, err = self.invoke(["--data-dir", str(base), "list"])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("chmod 700 " + shlex.quote(str(base)), err)
-        self.assertEqual(base.stat().st_mode & 0o777, 0o775)
+        self.assertEqual(base.stat().st_mode & 0o777, 0o777)
 
     def test_scope_paths_are_shortened_in_text_and_absolute_in_json(self):
         scopes.create_skill("agents", "one", "Use this for testing")
@@ -193,7 +193,7 @@ class FirstRunGuidanceTests(unittest.TestCase):
     def test_permission_remedy_never_prints_a_hostile_path_as_terminal_controls(self):
         base = self.root / "unsafe\n\x1b[31m"
         base.mkdir()
-        base.chmod(0o775)
+        base.chmod(0o777)
         code, text, err = self.invoke(["--data-dir", str(base), "list"])
         self.assertEqual((code, text), (1, ""))
         self.assertNotIn("\x1b", err)

@@ -8,8 +8,9 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from sneck import paths
+from sneck import path_safety, paths
 
 
 class TrustRootSelectionTests(unittest.TestCase):
@@ -167,10 +168,28 @@ class TrustRootSelectionTests(unittest.TestCase):
         os.environ["XDG_DATA_HOME"] = str(self.base / "safe-xdg")
 
         if os.name == "posix":
-            with self.assertRaisesRegex(ValueError, "unsafe data root"):
-                paths.data_dir()
+            with mock.patch.object(path_safety, "_only_owner_can_write", return_value=False):
+                with self.assertRaisesRegex(ValueError, "unsafe data root"):
+                    paths.data_dir()
         else:
             self.assertEqual(paths.data_dir(), unsafe / "sneck")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permission contract")
+    def test_a_base_only_its_owner_can_write_is_accepted_but_not_a_group_writable_library(self):
+        """uv, pipx and mkdir leave ~/.local/share group-writable under umask 002."""
+        share = self.home / ".local" / "share"
+        share.mkdir(parents=True)
+        for folder in (share.parent, share):
+            folder.chmod(0o775)
+        with mock.patch.object(path_safety, "_only_owner_can_write", return_value=True):
+            self.assertEqual(paths.data_dir(), share.resolve() / "sneck")
+            library = share / "sneck"
+            library.mkdir()
+            (library / "not-ours.txt").write_text("x", encoding="utf-8")
+            library.chmod(0o770)
+            with self.assertRaisesRegex(ValueError, "unsafe data root: .*sneck is writable by another user"):
+                paths.data_dir()
+        self.assertEqual(stat.S_IMODE(share.stat().st_mode), 0o775, "someone else's folder is left alone")
 
     def test_relative_root_remains_absolute_and_safe(self):
         old_cwd = Path.cwd()

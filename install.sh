@@ -29,7 +29,8 @@ set -eu
 
 # Where new folders are group-writable by default (umask 002, common on Ubuntu),
 # this script, uv and pipx would create ~/.local/share that way, and Sneck
-# refuses to keep its data there. A stricter umask is kept as it is.
+# refuses to keep its data there if anyone else is in the group. A stricter
+# umask is kept as it is.
 umask g-w,o-w
 
 # --- Names used by earlier releases --------------------------------------

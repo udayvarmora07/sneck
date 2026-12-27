@@ -1973,7 +1973,7 @@ def run(
     server = WebAppServer(store, host, port)
     url = server.url
     print(f"Sneck web UI running at {url}")
-    print("Press Ctrl+C to stop.")
+    print("Press Ctrl+C to stop.", flush=True)  # a log or a pipe must show the address too
     # The socket already accepts connections, so the browser needs no head start.
     if open_browser:
         threading.Thread(target=_open_browser, args=(url,), daemon=True).start()

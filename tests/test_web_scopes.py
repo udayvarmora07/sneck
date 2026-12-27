@@ -450,6 +450,14 @@ class TestFindDuplicates(ScopedHomeTestCase):
         self.assertEqual(dupes[0]["name"], "shared")
         self.assertEqual(dupes[0]["scopes"], ["agents", "global"])
         self.assertFalse(dupes[0]["descriptions_differ"])
+        self.assertFalse(dupes[0]["documents_differ"])
+
+    def test_a_changed_body_counts_as_a_different_copy(self):
+        scopes.library_store().create("shared", "Same words", body="Skip generated files.")
+        scopes.create_skill("agents", "shared", "Same words", body="Read the diff.")
+        [found] = scopes.find_duplicates()
+        self.assertFalse(found["descriptions_differ"])
+        self.assertTrue(found["documents_differ"])
 
     def test_descriptions_differ_flag(self):
         scopes.library_store().create("shared", "Global wording")
@@ -513,6 +521,7 @@ class TestFindDuplicates(ScopedHomeTestCase):
                     "scopes": ["alpha", "beta"],
                     "count": 2,
                     "descriptions_differ": True,
+                    "documents_differ": False,
                     "records": [
                         {
                             "scope": "alpha",

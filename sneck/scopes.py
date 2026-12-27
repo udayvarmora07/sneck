@@ -770,10 +770,19 @@ def _merged_records(records: list[dict] | None) -> list[dict]:
     return list_all() if records is None else records
 
 
+def _copy_differences(copies: list[dict]) -> dict[str, bool]:
+    """A copy without a content hash could not be read, so it proves nothing either way."""
+    return {
+        "descriptions_differ": len({(copy.get("description") or "").strip() for copy in copies}) > 1,
+        "documents_differ": len({copy["content_hash"] for copy in copies if copy.get("content_hash")}) > 1,
+    }
+
+
 def find_duplicates(records: list[dict] | None = None) -> list[dict]:
     """Same-name skills present in more than one scope (read-only).
 
-    Each entry is {"name", "scopes", "count", "descriptions_differ", "records"}.
+    Each entry is {"name", "scopes", "count", "descriptions_differ", "documents_differ",
+    "records"}; ``documents_differ`` compares the whole ``SKILL.md``, not supporting files.
     ``records`` is an already merged snapshot, if the caller has one.
     """
     groups: dict[str, list[dict]] = {}
@@ -785,13 +794,12 @@ def find_duplicates(records: list[dict] | None = None) -> list[dict]:
         scopes_seen = sorted({r["scope"] for r in recs})
         if len(scopes_seen) < 2:
             continue
-        descs = {(r.get("description") or "").strip() for r in recs}
         dupes.append(
             {
                 "name": name,
                 "scopes": scopes_seen,
                 "count": len(scopes_seen),
-                "descriptions_differ": len(descs) > 1,
+                **_copy_differences(recs),
                 "records": [
                     {
                         "scope": r["scope"],

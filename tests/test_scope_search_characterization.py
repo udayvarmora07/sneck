@@ -161,6 +161,7 @@ class _LibraryCase(unittest.TestCase):
                 "scopes": ["agents", "global"],
                 "count": 2,
                 "descriptions_differ": True,
+                "documents_differ": True,
                 "records": [
                     {
                         "scope": "agents",

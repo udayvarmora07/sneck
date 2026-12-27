@@ -1,6 +1,6 @@
 # CLI Surface — Sneck
 
-**Version 0.6.7**
+**Version 0.6.8**
 
 **AI manifest**: Authoritative inventory of every command, alias, flag, and exit code of the `sneck` CLI. Facts verified against the parser/handler modules (`cli_parser.py`, `cli_handlers.py`, `cli_output.py` behind the stable `cli.py` adapter) plus live invocations on 2026-09-22. Usage consent, archive lifecycle and reviewed project changes are CLI-only. See @docs/08-web-ui.md for the shared web surface. Do not add commands or flags without updating this doc and @docs/02-modules.md.
 
@@ -558,7 +558,7 @@ Show recent history. When `NAME` is supplied, JSON output includes retained
 snapshot IDs and text output lists them after the history table.
 
 ### `doctor [--json] [--scope SCOPE] [--hygiene] [--explain CONSUMER [--project DIR] [--skill NAME]]`
-Health check: data dir, DB, skill files, consistency between FS and index, content drift, incomplete transaction artifacts, temporary files, and stale snapshots. `global` (the default) runs the Store/DB doctor; an agent scope scans that scope's filesystem directly and reports malformed documents; unknown scope ids are clean errors with exit 1. With `--scope all`, the global Store report also lists per-scope counts and same-name duplicates (`scopes.find_duplicates()`: name, scopes, descriptions-differ flag — converge with `sync`); `--json` adds a `duplicates` key. The historical “all filesystem is healthy”
+Health check: data dir, DB, skill files, consistency between FS and index, content drift, incomplete transaction artifacts, temporary files, and stale snapshots. `global` (the default) runs the Store/DB doctor; an agent scope scans that scope's filesystem directly and reports malformed documents; unknown scope ids are clean errors with exit 1. With `--scope all`, the global Store report also lists per-scope counts and same-name duplicates (`scopes.find_duplicates()`: name, scopes, `descriptions_differ`, and `documents_differ` when the `SKILL.md` texts are not all the same — converge with `sync`); the text output marks those `(copies differ)`, counts them and points to `sneck webui`, still with exit 0; `--json` adds a `duplicates` key. The historical “all filesystem is healthy”
 headline reflects the global Store report only; it is not an aggregate
 validation of every agent document. Use named-scope doctor or hygiene for
 those findings. The `--project` flag is evaluated only with `--explain`;
