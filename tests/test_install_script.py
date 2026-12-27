@@ -26,15 +26,23 @@ INSTALL_PS1 = ROOT / "install.ps1"
 SOURCE_ARCHIVE = "https://github.com/udayvarmora07/sneck/archive/refs/heads/main.tar.gz"
 
 
-def released(script: Path, folder: Path) -> Path:
-    """A copy with the PyPI switch on, as both scripts will be after the release."""
+def with_pypi_switch(script: Path, folder: Path, on: bool) -> Path:
+    """A copy whose PyPI switch is *on* or off, whichever way the script itself has it."""
     text = script.read_text(encoding="utf-8")
-    for off, on in (("\nON_PYPI=0\n", "\nON_PYPI=1\n"), ("\n$OnPyPI = $false\n", "\n$OnPyPI = $true\n")):
-        text = text.replace(off, on)
-    assert text != script.read_text(encoding="utf-8"), f"{script.name} has no PyPI switch"
-    copy = folder / script.name
+    pattern, value = (
+        (r"(?m)^(ON_PYPI=)[01]$", "1" if on else "0") if script.suffix == ".sh"
+        else (r"(?m)^(\$OnPyPI = \$)(?:true|false)$", "true" if on else "false"))
+    text, found = re.subn(pattern, rf"\g<1>{value}", text)
+    assert found == 1, f"{script.name} has {found} PyPI switches"
+    copy = folder / f"pypi-{'on' if on else 'off'}" / script.name
+    copy.parent.mkdir(exist_ok=True)
     copy.write_text(text, encoding="utf-8")
     return copy
+
+
+def released(script: Path, folder: Path) -> Path:
+    """The script as it is once PyPI has our sneck. The other tests run it as it was before."""
+    return with_pypi_switch(script, folder, True)
 
 
 POWERSHELL = shutil.which(os.environ.get("SNECK_TEST_POWERSHELL", "pwsh"))
@@ -343,7 +351,8 @@ class InstallShTests(unittest.TestCase):
         _write_exe(target, body)
 
     def run_sh(self, *args: str, expect: int | None = 0, extra_env: dict | None = None,
-               umask: int = -1, script: Path = INSTALL_SH) -> subprocess.CompletedProcess:
+               umask: int = -1, script: Path | None = None) -> subprocess.CompletedProcess:
+        script = script or with_pypi_switch(INSTALL_SH, self.tmp, False)
         env = {
             "PATH": str(self.bin),
             "HOME": str(self.home),
@@ -1527,7 +1536,8 @@ class PowerShellInstallerRuntimeTests(unittest.TestCase):
         env.update(extra or {})
         return env
 
-    def run_ps(self, *args, expect=0, extra_env=None, script=INSTALL_PS1):
+    def run_ps(self, *args, expect=0, extra_env=None, script=None):
+        script = script or with_pypi_switch(INSTALL_PS1, self.root, False)
         chosen = any(str(a).startswith("-Method:") for a in args)
         proc = subprocess.run(
             [POWERSHELL, "-NoProfile", "-File", str(script),
