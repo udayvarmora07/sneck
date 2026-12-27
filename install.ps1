@@ -53,9 +53,9 @@ $OldAliasContent = $AliasComment + "`r`n" + '@"%~dp0skills-mgr.exe" %*' + "`r`n"
 $Dist = 'sneck'
 $Sneck = 'sneck'
 $SourceArchive = 'https://github.com/udayvarmora07/sneck/archive/refs/heads/main.tar.gz'
-# Set to $true once PyPI has our sneck. Before that anyone could register the name,
-# so this script installs from GitHub and never asks PyPI for it.
-$OnPyPI = $false
+# $true since PyPI has our sneck (1.1.0). With $false this script installs from
+# GitHub and never asks PyPI for the name.
+$OnPyPI = $true
 # Ownership records written into the folders this script creates.
 $RecordName = '.sneck-install'
 $VenvOwner = "sneck venv 1`n"
@@ -890,10 +890,8 @@ if ($Help) {
 Install Sneck in one step.
 
   -Method M       uv, pipx or venv (default: reuse an existing install, else the first available)
-  -Version V      install this PyPI release (1.1.0 or later); refused until
-                  sneck is on PyPI
-  -Source         install the current GitHub main branch (the default until
-                  sneck is on PyPI)
+  -Version V      install this PyPI release (1.1.0 or later)
+  -Source         install the current GitHub main branch instead
   -From SPEC      install from any pip spec: a local checkout, a URL, a wheel
   -WithTiktoken   also install tiktoken for exact token counts
   -Prefix DIR     venv method: where the environment lives

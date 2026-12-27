@@ -1,16 +1,11 @@
 # Releasing as Sneck
 
-Written 2026-12-13, updated 2026-12-27. Version 1.1.0 is ready on the branch `release/1.1.0`; nothing is published yet.
+Written 2026-12-13, updated 2026-12-27. This version of the page belongs on `main` after 1.1.0 is on PyPI.
 Steps marked **you** need your accounts or your decision.
 
-## Until `sneck` is published
+## Now that `sneck` is published
 
-- **The repository is renamed.** The code and README point to `github.com/udayvarmora07/sneck` and its raw
-  files.
-- **The installers do not use PyPI yet.** While the name is unclaimed, anyone could publish a package under it, and
-  installers that asked PyPI for `sneck` would install theirs. Since 2026-12-24 both install from GitHub `main` and
-  refuse `--version`. The switch is `ON_PYPI` in `install.sh` and `$OnPyPI` in `install.ps1`; a test keeps them equal.
-- This does not reserve the name. Someone who types `pip install sneck` is still at risk, so publish soon.
+The installers use PyPI. `ON_PYPI` in `install.sh` and `$OnPyPI` in `install.ps1` are on, and a test keeps them equal.
 
 ## Facts checked that day
 

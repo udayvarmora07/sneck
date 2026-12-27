@@ -49,9 +49,9 @@ OLD_LOCK_SUFFIX=".skills-manager-lock"
 DIST="sneck"
 SNECK="sneck"
 SOURCE_ARCHIVE="https://github.com/udayvarmora07/sneck/archive/refs/heads/main.tar.gz"
-# Set to 1 once PyPI has our sneck. Before that anyone could register the name,
-# so this script installs from GitHub and never asks PyPI for it.
-ON_PYPI=0
+# 1 since PyPI has our sneck (1.1.0). With 0 this script installs from GitHub and
+# never asks PyPI for the name.
+ON_PYPI=1
 # Ownership records written into the folders this script creates.
 RECORD=".sneck-install"
 VENV_OWNER="sneck venv 1"
@@ -67,10 +67,8 @@ Install Sneck in one step.
 Usage: install.sh [options]
 
   --method M        uv, pipx or venv (default: reuse an existing install, else the first available)
-  --version V       install this PyPI release (1.1.0 or later); refused until
-                    sneck is on PyPI
-  --source          install the current GitHub main branch (the default until
-                    sneck is on PyPI)
+  --version V       install this PyPI release (1.1.0 or later)
+  --source          install the current GitHub main branch instead
   --from SPEC       install from any pip spec: a local checkout, a URL, a wheel
   --with-tiktoken   also install tiktoken for exact token counts
                     (it downloads one encoding file the first time it is used)

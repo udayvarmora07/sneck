@@ -133,9 +133,9 @@ release has; a test refuses "next release" in it. Publish from the release
 branch's tag first and move `main` to it afterwards, so that GitHub never shows
 `uvx sneck` while the name is still free on PyPI.
 
-**[SPEC]** Until PyPI has our `sneck`, both one-command installers install from GitHub `main` and refuse `--version`,
-so nobody who registers the name first can reach their users. Turn on `ON_PYPI` (`install.sh`) and `$OnPyPI`
-(`install.ps1`) right after publishing.
+**[SPEC]** Both one-command installers install the latest release from PyPI (`ON_PYPI` in `install.sh`, `$OnPyPI` in
+`install.ps1`). Before 1.1.0 was on PyPI they installed from GitHub `main` and refused `--version`, so nobody who
+registered the name first could reach their users.
 
 The POSIX one-command installer records ownership of the virtual environment
 it creates. An installation from an older version can still be upgraded or
