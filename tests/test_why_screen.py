@@ -149,6 +149,97 @@ class WhyScreenAnswersTests(unittest.TestCase):
             "unreadCopy": "Can’t tell", "unreadButAccount": "Reaches the cloud",
             "none": None, "busy": None})
 
+    def test_cloud_answers_are_separate_for_claude_codex_and_cursor(self):
+        out = _node_why(BASIC_SCOPE + """
+          const inProject=scope({id:'project-cursor',label:'Project .cursor',kind:'project',path:'/work/app/.cursor/skills'});
+          const pages=scope({id:'project-agents',label:'Project .agents',kind:'project',consumer:'shared-agent-skills',path:'/work/app/.agents/skills'});
+          const codexScope=scope({id:'codex',label:'Codex',consumer:'codex',path:'/home/test/.codex/skills'});
+          const cursorScope=scope({id:'cursor',label:'Grok Build',consumer:'cursor',path:'/home/test/.cursor/skills'});
+          const cloud=(state,word,text,fix)=>({id:'cloud',state,word,text: text || word+'.',fix:fix||null,evidence:null});
+          const reports=new Map([
+            [query('claude-code',false),{consumer:'claude-code',checks:[cloud('ok','Reaches the cloud','Claude text.')]}],
+            [query('codex',false),{consumer:'codex',checks:[cloud('info','Won’t reach the cloud','Codex own text.','Copy it into .agents/skills.')]}],
+            [query('cursor',false),{consumer:'cursor',checks:[cloud('unknown','Can’t tell','Cursor own text.','Turn on sync.')]}],
+            [query('claude-code',false,'/work/app'),{consumer:'claude-code',checks:[cloud('info','Won’t reach the cloud','Claude project text.')]}],
+            [query('codex',false,'/work/app'),{consumer:'codex',checks:[cloud('warn','Documented, but reported broken','Codex bug text.','Check a cloud task.')]}],
+            [query('cursor',false,'/work/app'),{consumer:'cursor',checks:[cloud('ok','Reaches the cloud','Cursor project text.')]}]
+          ]);
+          const ctx=makeCtx({scopes:[scope(),codexScope,cursorScope,inProject,pages],records:[rec()],project:'/work/app',reports});
+          ctx.pending=C.pending.call(ctx);
+          const all=C.cloudAnswers.call(ctx);
+          const template=component.template;
+          const legacy=C.cloud.call(ctx);
+          return {all, legacy:legacy&&legacy.word, template};
+        """)
+        self.assertEqual([item["consumer"] for item in out["all"]],
+                         ["claude-code", "codex", "cursor"])
+        self.assertEqual([item["title"] for item in out["all"]],
+                         ["In Claude’s cloud sessions", "In Codex’s cloud tasks",
+                          "In Grok Build’s cloud agents"])
+        self.assertEqual([item["check"]["word"] for item in out["all"]],
+                         ["Won’t reach the cloud", "Documented, but reported broken",
+                          "Reaches the cloud"])
+        self.assertEqual(out["all"][1]["check"]["fix"], "Check a cloud task.")
+        self.assertEqual(out["legacy"], "Won’t reach the cloud")
+        self.assertIn('v-for="item in cloudAnswers"', out["template"])
+        self.assertIn('class="jf-why-cloud"', out["template"])
+
+    def test_cloud_answer_for_a_new_agent_falls_back_safely_when_project_report_is_missing(self):
+        out = _node_why(BASIC_SCOPE + """
+          const codexScope=scope({id:'codex',label:'Codex',consumer:'codex',path:'/home/test/.codex/skills'});
+          const pages=scope({id:'project-agents',label:'Project .agents',kind:'project',consumer:'shared-agent-skills',path:'/work/app/.agents/skills'});
+          const cloud=(state,word)=>({id:'cloud',state,word,text:word+'.',fix:null,evidence:null});
+          const own=query('codex',false);
+          const pageRec=rec({scope:'project-agents',scope_label:'Project .agents',consumer:'shared-agent-skills'});
+          const missing=makeCtx({scopes:[codexScope,pages],records:[rec(),pageRec],project:'/work/app',
+            reports:new Map([[own,{consumer:'codex',checks:[cloud('info','Won’t reach the cloud')]}]])});
+          const unreadableReport=new Map([
+            [own,{consumer:'codex',checks:[cloud('info','Won’t reach the cloud')]}],
+            [query('codex',false,'/work/app'),{consumer:'codex',resolution:'project-outside-managed-roots',
+              checks:[cloud('unknown','Unknown')]}]
+          ]);
+          const unreadable=makeCtx({scopes:[codexScope,pages],records:[rec(),pageRec],project:'/work/app',
+            reports:unreadableReport});
+          const empty=makeCtx({scopes:[codexScope],records:[],reports:new Map()});
+          const read=(ctx)=>{ctx.pending=C.pending.call(ctx);return C.cloudAnswers.call(ctx);};
+          return {missing:read(missing), unreadable:read(unreadable), empty:read(empty)};
+        """)
+        for key in ("missing", "unreadable"):
+            self.assertEqual([item["consumer"] for item in out[key]], ["codex", "cursor"], key)
+            for item in out[key]:
+                check = item["check"]
+                self.assertEqual(check["word"], "Can’t tell")
+                self.assertIn("This project has its own copy", check["text"])
+        self.assertEqual(out["empty"], [])
+
+    def test_discovery_loads_cloud_reports_for_codex_and_cursor_projects(self):
+        out = _node_why(BASIC_SCOPE + """
+          apiHandler=(url)=>{
+            const parsed=new URL(url,'http://localhost');
+            const consumer=parsed.searchParams.get('explain');
+            const project=parsed.searchParams.get('project');
+            const checks=consumer==='codex'&&project
+              ? [{id:'cloud',state:'warn',word:'Documented, but reported broken',
+                  text:'Codex does not find it automatically.',fix:'Check a cloud task.',evidence:null}]
+              : [];
+            return Promise.resolve({explain:{consumer,skill:'deploy',resolution:'no-instances',checks}});
+          };
+          const q=(consumer,path)=>'/api/doctor?'+new URLSearchParams({explain:consumer,skill:'deploy',listing:'0',project:path});
+          const codexScope=scope({id:'codex',label:'Codex',consumer:'codex',path:'/home/test/.codex/skills'});
+          const pages=scope({id:'project-agents',label:'Project .agents',kind:'project',consumer:'shared-agent-skills',path:'/work/app/.agents/skills'});
+          const ctx=makeCtx({scopes:[codexScope,pages],records:[],project:'/work/app'});
+          await M.checkDiscovery.call(ctx);
+          ctx.pending=C.pending.call(ctx);
+          const answers=C.cloudAnswers.call(ctx);
+          return {calls:[...new Set(calls)], expected:{codex:q('codex','/work/app'),cursor:q('cursor','/work/app')},
+            answers:answers.map(a=>({consumer:a.consumer,title:a.title,word:a.check.word}))};
+        """)
+        self.assertIn(out["expected"]["codex"], out["calls"])
+        self.assertIn(out["expected"]["cursor"], out["calls"])
+        self.assertEqual(out["answers"], [{
+            "consumer": "codex", "title": "In Codex’s cloud tasks",
+            "word": "Documented, but reported broken"}])
+
     def test_unknown_check_beats_hint_and_shows_both(self):
         out = _node_why(BASIC_SCOPE + """
           const checks=[

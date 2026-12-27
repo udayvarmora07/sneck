@@ -717,7 +717,7 @@ def _print_doctor_index_report(report: dict) -> None:
 
 
 def _doctor_hygiene_project_root(hygiene: bool, scope: str) -> Path | None:
-    if hygiene and scope in ("all", "claude-code", "codex", "agents"):
+    if hygiene and scope in ("all", "claude-code", "codex", "agents", "cursor"):
         return Path.cwd()
     return None
 

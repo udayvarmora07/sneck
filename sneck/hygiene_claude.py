@@ -1,4 +1,4 @@
-"""Claude Code hygiene analyses: the skill-listing budget and the agents-to-Claude bridge."""
+"""Claude Code hygiene analyses (listing, bridge) and the cloud reach sections."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import os
 import unicodedata
 from pathlib import Path
 
-from . import cloud_reach, loader, native_state
+from . import agents, cloud_reach, loader, native_state, paths
 from .report_text import bounded_text
 from .tokens import DEFAULT_WINDOW, WINDOWS, count_tokens
 from .hygiene_base import MAX_BRIDGE_NAMES, MAX_GROUP_INSTANCES, MAX_LISTING_CANDIDATES, MAX_LISTING_OVER_CAP, THIN_DESCRIPTION_CHARS, make_finding, frontmatter_value, current_home_prefix, record_identity, memoized_identity, record_scopes, record_sort_key, redacted_path
@@ -707,6 +707,98 @@ _BRIDGE_REMEDIES = (
 )
 
 
+_CODEX_CLOUD_SCOPES = frozenset({"codex", "agents", "all"})
+_CURSOR_CLOUD_SCOPES = frozenset({"cursor", "agents", "all"})
+
+
+def _cloud_home(home) -> Path | None:
+    try:
+        return Path(str(home)).expanduser() if home is not None else paths.home_dir()
+    except (OSError, RuntimeError, TypeError, ValueError):
+        return None
+
+
+def _scan_cloud_root(root: Path | None, *, scope: str, label: str,
+                     consumer: str, recursive: bool = False) -> tuple[list[dict], bool]:
+    """Rows under *root* for a cloud section, and whether the scan was complete."""
+    if root is None:
+        return [], True
+    try:
+        if not os.path.lexists(root):
+            return [], True
+        if not root.is_dir():
+            return [], False
+    except OSError:
+        return [], False
+    events: list[dict] = []
+    try:
+        rows = loader.scan_dir(root, recursive=recursive, annotate_paths=True, collector=events)
+    except (OSError, RuntimeError, ValueError):
+        return [], False
+    for row in rows:
+        row["scope"] = scope
+        row["scope_label"] = label
+        row["consumer"] = consumer
+        row["path"] = row.get("path") or str(root / str(row.get("name", "")))
+        row["physical_path"] = memoized_identity(row["path"])
+    return rows, not events
+
+
+def _cloud_project_roots(project_root) -> tuple[list[Path], bool]:
+    if project_root is None:
+        return [], False
+    roots, _complete = _project_claude_roots(project_root)
+    try:
+        observed = bool(roots) and os.path.isdir(roots[0])
+    except OSError:
+        observed = False
+    return roots, observed
+
+
+def _scan_cloud_project(project_root, specs: list[tuple[str, str, str, str, bool]]
+                        ) -> tuple[list[dict], bool, bool]:
+    roots, observed = _cloud_project_roots(project_root)
+    if not observed:
+        return [], False, False
+    rows: list[dict] = []
+    complete = True
+    for base in roots:
+        for rel, scope, label, consumer, recursive in specs:
+            found, ok = _scan_cloud_root(base / rel, scope=scope, label=label,
+                                         consumer=consumer, recursive=recursive)
+            rows.extend(found)
+            complete = complete and ok
+    return rows, True, complete
+
+
+def _cloud_names(rows: list[dict]) -> list[str]:
+    return [str(row.get("name", "")) for row in rows if row.get("name")]
+
+
+def _cloud_project_entries(rows: list[dict]) -> list[tuple[str, Path]]:
+    entries: list[tuple[str, Path]] = []
+    for row in rows:
+        name, path = row.get("name"), row.get("path")
+        if not name or not path:
+            continue
+        try:
+            entries.append((str(name), Path(str(path))))
+        except (TypeError, ValueError):
+            continue
+    return entries
+
+
+def _codex_personal_root(home) -> Path | None:
+    base = _cloud_home(home)
+    if base is None:
+        return None
+    try:
+        codex_home = agents.config_root("codex", base, blank_is_unset=True)
+    except (OSError, RuntimeError, TypeError, ValueError):
+        codex_home = base / ".codex"
+    return codex_home / "skills"
+
+
 def claude_cloud_section(prepared: list[dict], *, scope: str, home, project_root) -> dict:
     """Which Claude Code skills a cloud session can load (see ``cloud_reach``)."""
     covered = scope in {_CLAUDE_PERSONAL_SCOPE, "all"}
@@ -715,6 +807,46 @@ def claude_cloud_section(prepared: list[dict], *, scope: str, home, project_root
         [str(record.get("name", "")) for record in personal],
         [(str(record.get("name", "")), Path(str(record["path"]))) for record in project if record.get("path")],
         scope=scope, home=home, project_root=project_root)
+
+
+def codex_cloud_section(prepared: list[dict], *, scope: str, home, project_root) -> dict:
+    """Which Codex skills cloud tasks can load (see ``cloud_reach``)."""
+    if scope not in _CODEX_CLOUD_SCOPES:
+        return cloud_reach.codex_cloud_section([], [], scope=scope)
+    base = _cloud_home(home)
+    agents_root = base / ".agents" / "skills" if base is not None else None
+    agents_rows, agents_ok = _scan_cloud_root(
+        agents_root, scope="agents", label="Agents", consumer="codex", recursive=True)
+    legacy_rows, legacy_ok = _scan_cloud_root(
+        _codex_personal_root(home), scope="codex", label="Codex", consumer="codex")
+    project_rows, observed, project_ok = _scan_cloud_project(project_root, [
+        (".agents/skills", "project-agents", "Project .agents", "shared-agent-skills", True),
+    ])
+    return cloud_reach.codex_cloud_section(
+        _cloud_names(agents_rows + legacy_rows),
+        _cloud_project_entries(project_rows), scope=scope, project_root=project_root,
+        project_observed=observed, complete=agents_ok and legacy_ok and project_ok)
+
+
+def cursor_cloud_section(prepared: list[dict], *, scope: str, home, project_root) -> dict:
+    """Which Grok Build (Cursor) skills cloud agents can load (see ``cloud_reach``)."""
+    if scope not in _CURSOR_CLOUD_SCOPES:
+        return cloud_reach.cursor_cloud_section([], [], [], scope=scope)
+    base = _cloud_home(home)
+    cursor_root = base / ".cursor" / "skills" if base is not None else None
+    agents_root = base / ".agents" / "skills" if base is not None else None
+    cursor_rows, cursor_ok = _scan_cloud_root(
+        cursor_root, scope="cursor", label="Grok Build", consumer="cursor", recursive=True)
+    local_rows, local_ok = _scan_cloud_root(
+        agents_root, scope="agents", label="Agents", consumer="cursor", recursive=True)
+    project_rows, observed, project_ok = _scan_cloud_project(project_root, [
+        (".cursor/skills", "project-cursor", "Project .cursor", "cursor", True),
+        (".agents/skills", "project-agents", "Project .agents", "shared-agent-skills", True),
+    ])
+    return cloud_reach.cursor_cloud_section(
+        _cloud_names(cursor_rows), _cloud_names(local_rows),
+        _cloud_project_entries(project_rows), scope=scope, project_root=project_root,
+        project_observed=observed, complete=cursor_ok and local_ok and project_ok)
 
 
 def _bridge_candidate(record: dict) -> bool:

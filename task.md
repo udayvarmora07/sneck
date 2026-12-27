@@ -14,7 +14,7 @@
 
 - [/] Cloud check (2026-12-25), approved by the owner; see `docs/06-progress-log.md`
   - [x] Claude Code: skill page checks, `doctor --explain`, `doctor --hygiene`, tests and docs
-  - [ ] Codex and Cursor clouds
+  - [x] Codex and Cursor clouds
 
 - [x] Remove unneeded files from the repository (2026-12-24); see `docs/06-progress-log.md`
   - [x] Business and market notes kept outside the repository, at the owner's request

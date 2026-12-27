@@ -44,6 +44,24 @@ and Windows, including real installs with both installers. Release rehearsal run
 systems without publishing (one macOS job was rerun after GitHub cancelled it for runner capacity). A synced
 claude.ai skill folder whose `SKILL.md` is a pipe now answers "Can’t tell" instead of claiming it reaches the cloud.
 
+## 2026-12-27: Codex and Cursor cloud checks
+
+**[SPEC]** `cloud_reach.py` now also answers whether a skill reaches Codex cloud tasks and Grok Build (formerly
+Cursor) cloud agents, on "Why isn't it running?", in `doctor --explain codex|cursor --skill NAME` and as the
+`codex_cloud_reach` and `cursor_cloud_reach` sections of `doctor --hygiene`. No new command, Store method, schema
+change, setting, dependency or write; no network request. Sources, checked 2026-12-27:
+`https://learn.chatgpt.com/docs/build-skills`, openai/codex#52266 (opened 2026-10-08, reproduced 2026-12-22) and
+`https://docs.grok.com/build/agents-window/skills`. Codex: a committed and pushed project `.agents/skills` copy is
+reported as "Documented, but reported broken", not as reaching; personal local copies do not sync. Grok Build:
+pushed project `.cursor/skills` and `.agents/skills` copies reach cloud tasks; a personal `~/.cursor/skills` copy is
+"Can't tell" because Sync Skills for Cloud Agents is not observable (synced personal skills load only in Cloud Agents
+started by the user, not automation runs); `~/.agents/skills` does not reach. `doctor --hygiene --scope cursor` now
+passes the current directory as project context.
+
+**[NOTE]** Rules come from the documentation and the open issue report; no cloud session was started or tested. Pipes
+and unreadable files do not block these checks, Git reads use the existing read-only `ls-tree` path with no
+transport, and a missing project root or unreadable report gives partial or unknown rather than a verdict.
+
 ## 2026-12-25: A pipe in place of SKILL.md no longer hangs Sneck
 
 **[SPEC]** `documents.read_skill_text` opened a skill document without checking what it was, so a named pipe called

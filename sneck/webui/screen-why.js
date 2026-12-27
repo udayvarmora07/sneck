@@ -6,6 +6,11 @@
   const Domain = window.SkillManagerDomain;
   const consumers = new Set(["claude-code", "codex", "cursor", "opencode", "gemini", "antigravity", "commandcode"]);
   const listingConsumers = new Set(["claude-code", "codex", "antigravity"]);
+  const cloudTargets = [
+    { consumer: "claude-code", title: "In Claude’s cloud sessions" },
+    { consumer: "codex", title: "In Codex’s cloud tasks" },
+    { consumer: "cursor", title: "In Grok Build’s cloud agents" },
+  ];
   const sourceStatuses = new Set(["ok", "missing", "unobserved"]);
   const blocks = window.SkillsV2Model.settingBlocks;
   const permits = new Set(["on", "enabled", "allow", "ask"]);
@@ -57,11 +62,15 @@
     return scopes.filter((scope) => scope.exists !== false && ["agent", "project"].includes(scope.kind));
   }
 
-  function discoveryQuery(scope, project, name, listing = false) {
-    if (!consumers.has(scope.consumer)) return "";
-    const query = new URLSearchParams({ explain: scope.consumer, skill: name, listing: listing ? "1" : "0" });
-    if (scope.kind === "project" && project) query.set("project", project);
+  function doctorQuery(consumer, name, project, listing = false) {
+    if (!consumers.has(consumer)) return "";
+    const query = new URLSearchParams({ explain: consumer, skill: name, listing: listing ? "1" : "0" });
+    if (project) query.set("project", project);
     return `/api/doctor?${query}`;
+  }
+
+  function discoveryQuery(scope, project, name, listing = false) {
+    return doctorQuery(scope.consumer, name, scope.kind === "project" ? project : "", listing);
   }
 
   function listingQuery(scope, project, name) {
@@ -257,24 +266,65 @@
     });
   }
 
-  /* One answer for the skill. A project report also covers this computer's own folder,
-     but the page may read only added projects; then the own-folder answer stands,
-     unless the project holds a copy that could reach the cloud. */
-  function cloudCheck(scopes, records, project, name, reports) {
-    const claude = placesIn(scopes).filter((scope) => scope.consumer === "claude-code");
-    const answer = (kind) => claude.filter((scope) => (scope.kind === "project") === (kind === "project"))
-      .map((scope) => reports.get(discoveryQuery(scope, project, name, false)))
+  /* One answer per cloud-capable agent. A project report also covers this computer's
+     own folder, but the page may read only added projects; then the own-folder answer
+     stands, unless the project holds a copy that could reach the cloud. */
+  function cloudProjectScope(scope, consumer) {
+    if (scope.kind !== "project") return false;
+    if (scope.consumer === consumer) return true;
+    return (consumer === "codex" || consumer === "cursor") &&
+      (scope.id === "project-agents" || scope.consumer === "shared-agent-skills");
+  }
+
+  function cloudAnswer(scopes, records, project, name, reports, consumer) {
+    const ownReport = reports.get(doctorQuery(consumer, name, ""));
+    const own = Array.isArray(ownReport?.checks)
+      ? ownReport.checks.find((check) => check?.id === "cloud") || null : null;
+    const projectQueries = new Set();
+    if (project) projectQueries.add(doctorQuery(consumer, name, project));
+    for (const scope of placesIn(scopes)) {
+      if (!cloudProjectScope(scope, consumer)) continue;
+      const query = discoveryQuery(scope, project, name, false);
+      if (query) projectQueries.add(query);
+    }
+    const projectChecks = [...projectQueries]
+      .map((query) => reports.get(query))
       .flatMap((report) => Array.isArray(report?.checks) ? report.checks : [])
-      .find((check) => check?.id === "cloud") || null;
-    const inProject = answer("project");
+      .filter((check) => check?.id === "cloud");
+    const inProject = projectChecks.find((check) => check.word !== "Unknown") || projectChecks[0] || null;
     if (inProject && inProject.word !== "Unknown") return inProject;
-    const own = answer("own");
-    const projectCopy = claude.some((scope) => scope.kind === "project" &&
-      records.some((record) => record.name === name && record.scope === scope.id));
+    const projectIds = new Set(placesIn(scopes)
+      .filter((scope) => cloudProjectScope(scope, consumer)).map((scope) => scope.id));
+    if (consumer === "codex" || consumer === "cursor") projectIds.add("project-agents");
+    const projectCopy = records.some((record) => record.name === name && projectIds.has(record.scope));
     if (own?.state === "ok" || !projectCopy) return own || (projectCopy ? inProject : null);
     return { id: "cloud", state: "unknown", word: "Can’t tell",
       text: "This project has its own copy, and Sneck checks only projects you have added.",
       fix: "Add this project folder on the Skills page, then check again." };
+  }
+
+  function cloudCheck(scopes, records, project, name, reports) {
+    return cloudAnswer(scopes, records, project, name, reports, "claude-code");
+  }
+
+  function cloudScopeMatches(scope, consumer) {
+    if (scope.consumer === consumer) return true;
+    if (consumer !== "codex" && consumer !== "cursor") return false;
+    return scope.consumer === "shared-agent-skills" || scope.id === "agents" || scope.id === "project-agents";
+  }
+
+  function cloudRecordMatches(scopeId, consumer) {
+    if (scopeId === consumer) return true;
+    if (consumer !== "codex" && consumer !== "cursor") return false;
+    return scopeId === "agents" || scopeId === "project-agents" || scopeId === "project-" + consumer;
+  }
+
+  /* Claude's place queries already fetch its cloud check; Codex and Grok Build also
+     read shared .agents/skills places that have no consumer query of their own. */
+  function cloudNeedsQuery(scopes, records, name, consumer) {
+    if (consumer === "claude-code") return false;
+    if (placesIn(scopes).some((scope) => cloudScopeMatches(scope, consumer))) return true;
+    return records.some((record) => record.name === name && cloudRecordMatches(record.scope, consumer));
   }
 
   function sentencePlace(place, start = false) {
@@ -448,6 +498,14 @@
         observations() { return { name: this.name, scopes: this.scopes, records: this.records, project: this.project }; },
         places() { return checkedPlaces(this.name, this.scopes, this.records, this.project, this.reports, this.listingState); },
         cloud() { return this.error || this.pending ? null : cloudCheck(this.scopes, this.records, this.project, this.name, this.reports); },
+        cloudAnswers() {
+          if (this.error || this.pending) return [];
+          return cloudTargets.map((target) => {
+            const check = cloudAnswer(this.scopes, this.records, this.project, this.name,
+              this.reports, target.consumer);
+            return check ? { consumer: target.consumer, title: target.title, check } : null;
+          }).filter(Boolean);
+        },
         extraRows() {
           return checkRows.filter((row) => this.places.some((place) => place.extra?.[row.id]));
         },
@@ -535,6 +593,15 @@
         async checkDiscovery() {
           const generation = ++this.generation;
           const queries = new Set(placesIn(this.scopes).map((scope) => discoveryQuery(scope, this.project, this.name, false)).filter(Boolean));
+          for (const target of cloudTargets) {
+            if (!cloudNeedsQuery(this.scopes, this.records, this.name, target.consumer)) continue;
+            const own = doctorQuery(target.consumer, this.name, "");
+            if (own) queries.add(own);
+            if (this.project) {
+              const projectQuery = doctorQuery(target.consumer, this.name, this.project);
+              if (projectQuery) queries.add(projectQuery);
+            }
+          }
           this.checking = true;
           this.checked = false;
           this.copyStatus = "";
@@ -739,10 +806,10 @@
 
         <p v-if="fineNames.length" class="jf-why-fine"><strong>Sneck found nothing that stops it in</strong> {{ joinNames(fineNames) }}.</p>
 
-        <section v-if="cloud" class="jf-why-cloud" aria-labelledby="jf-why-cloud-title">
-          <h2 id="jf-why-cloud-title">In Claude’s cloud sessions</h2>
-          <p><strong>{{ cloud.word }}.</strong> {{ cloud.text }}</p>
-          <p v-if="cloud.fix" class="jf-why-check-fix">{{ cloud.fix }}</p>
+        <section v-for="item in cloudAnswers" :key="item.consumer" class="jf-why-cloud" :aria-labelledby="'jf-why-cloud-' + item.consumer">
+          <h2 :id="'jf-why-cloud-' + item.consumer">{{ item.title }}</h2>
+          <p><strong>{{ item.check.word }}.</strong> {{ item.check.text }}</p>
+          <p v-if="item.check.fix" class="jf-why-check-fix">{{ item.check.fix }}</p>
         </section>
 
         <section v-if="unknownAnswers.length" class="jf-why-unknowns" aria-labelledby="jf-why-unknowns-title">

@@ -994,14 +994,14 @@ class HygieneTextOutputTests(unittest.TestCase):
 
 
 class CliProjectRootTests(unittest.TestCase):
-    def test_hygiene_uses_current_directory_for_claude_and_codex_scopes(self):
+    def test_hygiene_uses_current_directory_for_claude_codex_cursor_and_agents_scopes(self):
         with mock.patch.object(Path, "cwd", return_value=Path("/tmp/fixture-project")):
-            for scope in ("claude-code", "all", "codex", "agents"):
+            for scope in ("claude-code", "all", "codex", "agents", "cursor"):
                 with self.subTest(scope=scope):
                     self.assertEqual(
                         cli_handlers._doctor_hygiene_project_root(True, scope),
                         Path("/tmp/fixture-project"))
-            self.assertIsNone(cli_handlers._doctor_hygiene_project_root(True, "cursor"))
+            self.assertIsNone(cli_handlers._doctor_hygiene_project_root(True, "opencode"))
             self.assertIsNone(cli_handlers._doctor_hygiene_project_root(False, "claude-code"))
 
 

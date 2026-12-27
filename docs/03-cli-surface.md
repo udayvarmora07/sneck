@@ -562,8 +562,8 @@ Health check: data dir, DB, skill files, consistency between FS and index, conte
 headline reflects the global Store report only; it is not an aggregate
 validation of every agent document. Use named-scope doctor or hygiene for
 those findings. The `--project` flag is evaluated only with `--explain`;
-`doctor --hygiene` with scope `claude-code` or `all` reads the current working
-directory as its project context.
+`doctor --hygiene` with scope `claude-code`, `codex`, `agents`, `cursor` or
+`all` reads the current working directory as its project context.
 
 An empty filesystem tree with no index is a healthy first run; Doctor creates
 nothing. A missing index with surviving skills/trash, or an existing unusable
@@ -660,7 +660,7 @@ The report's `claude_listing` section estimates what the Claude Code skill
 listing puts in front of the model: one entry per listed skill from the
 personal `claude-code` scope, enabled Claude Code plugin skills, synced skills
 and synced plugins, and project `.claude/skills` roots. For `doctor --hygiene`
-with scope `claude-code`, `codex`, `agents` or `all`, the CLI passes the
+with scope `claude-code`, `codex`, `agents`, `cursor` or `all`, the CLI passes the
 current working directory as the project root; the web UI passes only its
 selected project. Project scanning walks from that directory through its
 parents up to the nearest `.git` repository root. Unreadable project roots add
@@ -785,21 +785,43 @@ drops the plugin around it (vercel-labs/skills#2609). An
 `disable-model-invocation` and `metadata.opencode/autoinvoke` disagree, since
 OpenCode lets the second win (sst/opencode#52747). All are read-only.
 
-The report's `cloud_reach` section (`--scope claude-code` or `all`) and the
-`cloud` check of `--explain claude-code --skill NAME` say which Claude Code
-skills a cloud session can load. Per the Claude Code docs, checked 2026-12-25,
-cloud sessions do not read `~/.claude/skills`; they load skills enabled on the
-claude.ai account and skills committed to the repository's `.claude/skills`.
+The report's `cloud_reach` section (`--scope claude-code` or `all`),
+`codex_cloud_reach` (`--scope codex`, `agents` or `all`), `cursor_cloud_reach`
+(`--scope cursor`, `agents` or `all`) and the `cloud` check of
+`--explain claude-code|codex|cursor --skill NAME` say which skills a cloud
+session can load. Per the Claude Code docs, checked 2026-12-25, cloud sessions
+do not read `~/.claude/skills`; they load skills enabled on the claude.ai
+account and skills committed to the repository's `.claude/skills`. Its
 `counts` and up to 50 `names` are grouped as `reaches` (synced from claude.ai,
 or on the branch's upstream), `not_pushed` (committed, but not on a pushed
 branch), `local_only` and `unknown`. Sneck cannot see the account, only the
 last sync to this computer: `account_sync_seen` is false when nothing was
 synced, `syncClaudeAiSkills` is off or a folder could not be read, and a
 missing skill is then `unknown`. `--explain` also says when the synced copy
-differs from the personal one. The pushed state is the last one Git fetched;
-no network request is made. Plugins, self-hosted environments and project
-threads that skip repository skills are not covered, nor are other agents'
-clouds. Nothing is changed.
+differs from the personal one.
+
+Per the Codex docs, checked 2026-12-27
+(`https://learn.chatgpt.com/docs/build-skills`), project `.agents/skills` skills
+are available in cloud tasks and personal local skills do not sync. Because
+openai/codex#52266 (opened 2026-10-08, reproduced 2026-12-22) reports project
+skills are not auto-discovered, a pushed project copy is `reported_broken` in
+`codex_cloud_reach` and the `cloud` check (`warn`, `Documented, but reported
+broken`, with the issue URL and dates); it does not claim the skill reaches.
+The other `counts` keys are `not_pushed`, `local_only` and `unknown`; the
+section also carries `issue`, `issue_opened`, `issue_reproduced`,
+`project_observed` and `project_complete`.
+
+Per the Grok Build (Cursor) docs, checked 2026-12-27
+(`https://docs.grok.com/build/agents-window/skills`), pushed project
+`.cursor/skills` and `.agents/skills` copies reach cloud tasks. `~/.cursor/skills`
+stays local unless Sync Skills for Cloud Agents is on; Sneck cannot see that
+setting, synced personal skills load only in Cloud Agents started by the user
+and not in automation runs, so that copy is `unknown` (`Can't tell`).
+`~/.agents/skills` is not copied and is `local_only`. The section's `counts`
+and `names` use `reaches`, `not_pushed`, `local_only` and `unknown`; without a
+project root its `state` is `partial`. The pushed state is the last one Git
+fetched; no network request is made. Plugins, self-hosted workers and other
+agents' clouds are not covered. Nothing is changed.
 
 The report's `agents_bridge` section (docs/29 H2, explain-only) names enabled,
 readable skills that exist in `~/.agents/skills` but have no copy or link in

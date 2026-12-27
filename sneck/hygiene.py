@@ -21,7 +21,8 @@ from .tokens import DEFAULT_WINDOW, estimate, window_name
 from .hygiene_base import MAX_BRIDGE_NAMES, MAX_GROUP_INSTANCES, MAX_LISTING_CANDIDATES, MAX_LISTING_OVER_CAP, RESOLVED_IDENTITIES, make_finding, record_fs_path, record_identity, record_path, record_scopes, public_instance, record_sort_key
 from .hygiene_antigravity import antigravity_listing_section
 from .hygiene_claude import (
-    agents_bridge_section, claude_cloud_section, claude_listing_section, note_listing_scope,
+    agents_bridge_section, claude_cloud_section, claude_listing_section, codex_cloud_section,
+    cursor_cloud_section, note_listing_scope,
 )
 from .hygiene_locks import lockfile_path_findings, lockfile_section, source_lock_findings
 from .hygiene_codex import codex_config_section, codex_listing_section
@@ -1134,6 +1135,8 @@ def _hygiene_report(
     installed_code, code_findings = installed_code_section(prepared)
     findings.extend(code_findings)
     cloud_reach = claude_cloud_section(prepared, scope=scope, home=home, project_root=project_root)
+    codex_cloud_reach = codex_cloud_section(prepared, scope=scope, home=home, project_root=project_root)
+    cursor_cloud_reach = cursor_cloud_section(prepared, scope=scope, home=home, project_root=project_root)
     findings.sort(key=_finding_sort_key)
     full_summary = _summary(findings, len(records), len(prepared), len({str(r.get("name", "")) for r in prepared}))
     full_summary["unavailable"] += len(unavailable)
@@ -1153,6 +1156,8 @@ def _hygiene_report(
         "claude_listing": claude_listing,
         "agents_bridge": agents_bridge,
         "cloud_reach": cloud_reach,
+        "codex_cloud_reach": codex_cloud_reach,
+        "cursor_cloud_reach": cursor_cloud_reach,
         "codex_config": codex_config,
         "codex_listing": codex_listing,
         "antigravity_listing": antigravity_listing,

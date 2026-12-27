@@ -106,13 +106,23 @@ in a paused project. `native_profiles._group_fields` accepts the optional
 method, SQLite change or runtime dependency.
 `skill_checks.py` builds the per-agent checks behind "Why isn't this skill
 used?" and `doctor --explain --skill`; it holds the table of documented agent
-rules with their sources. `cloud_reach.py` answers whether a Claude cloud
-session can load a skill, for that page, `doctor --explain --skill` and the
-`cloud_reach` section of `doctor --hygiene`. It compares project copies with
-Git's `HEAD` and upstream branch (`ls-tree`, 5 seconds, no transport allowed,
-so an untrusted partial clone cannot start its own program) and reads the
-claude.ai skills already synced under `~/.claude/skills/synced`. It cannot see
-the account, so without a complete sync it answers "can't tell".
+rules with their sources. `cloud_reach.py` answers whether a Claude Code,
+Codex or Grok Build (formerly Cursor) cloud session can load a skill, for that
+page, `doctor --explain --skill` and the `cloud_reach`, `codex_cloud_reach` and
+`cursor_cloud_reach` sections of `doctor --hygiene`. It compares project copies
+with Git's `HEAD` and upstream branch (`ls-tree`, 5 seconds, no transport
+allowed, so an untrusted partial clone cannot start its own program) and reads
+the claude.ai skills already synced under `~/.claude/skills/synced`. It cannot
+see the Claude account, so without a complete sync it answers "can't tell".
+For Codex, only project `.agents/skills` copies are documented for cloud tasks;
+a pushed copy is reported as documented but reported broken because
+openai/codex#52266 (open since 2026-10-08, reproduced 2026-12-22) reports they
+are not auto-discovered, while personal local copies do not sync. For Grok
+Build, project `.cursor/skills` and `.agents/skills` copies reach cloud tasks;
+`~/.cursor/skills` stays "can't tell" because Sync Skills for Cloud Agents is
+a setting Sneck cannot see, and `~/.agents/skills` does not reach. The source
+URLs are recorded per consumer (Codex and Grok Build checked 2026-12-27); no
+network request or cloud session is used.
 `import_check.py` runs the validator and the local
 risk scan over an archive's skills for the import preview.
 See @docs/54-usage-lifecycle-lock-native-profiles-2026-11-20.md.

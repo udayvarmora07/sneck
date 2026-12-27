@@ -1293,9 +1293,17 @@ and migration aliases. Live rules remain in `styles.css` and `tools.css`.
   folders. A partial result lists each confirmed write, keeps those files and
   requires checking uncertain destinations before another attempt.
 - “Why isn’t it running?” shows what the app observed on disk and in settings.
-  “In Claude’s cloud sessions” says whether the skill reaches the cloud. It uses
-  the project’s answer when the page may read that project (an added one). Otherwise
-  the personal copy’s answer stands, or “Can’t tell” if the project has its own copy.
+  “In Claude’s cloud sessions”, “In Codex’s cloud tasks” and “In Grok Build’s
+  cloud agents” say whether the skill reaches each cloud, one section per agent
+  when its report has an answer. Each uses the project’s answer when the page
+  may read that project (an added one). Otherwise the personal copy’s answer
+  stands, or “Can’t tell” if the project has its own copy. Codex project copies
+  are reported as “Documented, but reported broken” (openai/codex#52266), not as
+  reaching; Grok Build `~/.cursor/skills` copies stay “Can’t tell” because Sync
+  Skills for Cloud Agents is a setting Sneck cannot see, while `~/.agents/skills`
+  does not reach. The page requests Codex and Grok Build cloud reports when a
+  shared `.agents/skills` place or their own scopes are present; a missing or
+  unreadable report leaves the own answer or the honest “Can’t tell” fallback.
   Its project settings row uses the explain `settings` check (what the native
   settings declare, or Unknown with the reason) instead of a separate guess;
   the route reads a tracked project folder only while `<data>/tracking.json` lists it.

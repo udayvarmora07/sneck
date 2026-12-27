@@ -146,6 +146,59 @@ def render_cloud_reach_text(section: dict | None) -> None:
         print("    No complete claude.ai sync was found here, so your account may have more skills")
 
 
+def _cloud_status_parts(section: dict, wording: dict[str, str]) -> list[str]:
+    counts = section.get("counts") or {}
+    names = section.get("names") or {}
+    parts: list[str] = []
+    for status, label in wording.items():
+        count = int(counts.get(status, 0) or 0)
+        if not count:
+            continue
+        listed = names.get(status) or []
+        shown = ", ".join(_display(str(name)) for name in listed[:3])
+        parts.append(f"{count} {label} ({shown}{', ...' if count > 3 else ''})")
+    return parts
+
+
+def render_codex_cloud_reach_text(section: dict | None) -> None:
+    if not section or section.get("state") not in {"observed", "partial"} or not section.get("total"):
+        return
+    counts = section.get("counts") or {}
+    total = int(section.get("total", 0) or 0)
+    parts = [f"{int(counts.get('reported_broken', 0) or 0)} of {total} skills in a pushed "
+             "project copy (documented, reported broken)"]
+    parts.extend(_cloud_status_parts(section, {
+        "not_pushed": "committed but not pushed",
+        "local_only": "only on this computer",
+        "unknown": "can't tell",
+    }))
+    print(f"  Codex cloud check: {'; '.join(parts)}")
+    if counts.get("reported_broken"):
+        print("    openai/codex#52266 reports cloud tasks don’t auto-discover .agents/skills "
+              "(open 2026-10-08; reproduced 2026-12-22)")
+    if not section.get("project_observed", True):
+        print("    No project folder was observed, so project copies were not checked")
+
+
+def render_cursor_cloud_reach_text(section: dict | None) -> None:
+    if not section or section.get("state") not in {"observed", "partial"} or not section.get("total"):
+        return
+    counts = section.get("counts") or {}
+    total = int(section.get("total", 0) or 0)
+    parts = [f"{int(counts.get('reaches', 0) or 0)} of {total} skills reach cloud agents"]
+    parts.extend(_cloud_status_parts(section, {
+        "not_pushed": "committed but not pushed",
+        "local_only": "only on this computer",
+        "unknown": "can't tell",
+    }))
+    print(f"  Grok Build cloud check: {'; '.join(parts)}")
+    if counts.get("unknown"):
+        print("    Personal ~/.cursor/skills copies sync only with Sync Skills for Cloud Agents on, "
+              "which Sneck can’t see")
+    if not section.get("project_observed", True):
+        print("    No project folder was observed, so project copies were not checked")
+
+
 def render_codex_config_text(section: dict | None) -> None:
     """codex#51044."""
     if not section or not section.get("total"):
@@ -340,6 +393,8 @@ def render_hygiene_text(report: dict) -> None:
     render_claude_listing_text(report.get("claude_listing"))
     render_agents_bridge_text(report.get("agents_bridge"))
     render_cloud_reach_text(report.get("cloud_reach"))
+    render_codex_cloud_reach_text(report.get("codex_cloud_reach"))
+    render_cursor_cloud_reach_text(report.get("cursor_cloud_reach"))
     render_codex_config_text(report.get("codex_config"))
     render_codex_listing_text(report.get("codex_listing"))
     render_antigravity_listing_text(report.get("antigravity_listing"))

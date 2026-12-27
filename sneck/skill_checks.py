@@ -1668,19 +1668,53 @@ def _merge_copy_checks(entries: list[tuple[dict | None, str | None]], multi: boo
     return base
 
 
-def _cloud_check(consumer: str, skill: str, project, copies: list[dict]) -> dict | None:
-    """Whether a Claude cloud session can load the skill; no other agent is covered yet."""
-    if consumer != "claude-code":
-        return None
+def _claude_cloud_result(skill: str, project, copies: list[dict]) -> tuple | None:
     folders: dict[bool, list[Path]] = {True: [], False: []}
     for copy in copies:
         if copy.get("path"):
             folders[copy.get("tier") == "personal"].append(Path(str(copy["path"])))
     if not copies and skill not in cloud_reach.account_skills(project=project)["all"]:
         return None
-    state, word, text, fix = cloud_reach.describe(
-        skill, folders[True], folders[False], project_root=project)
-    return _check("cloud", state, word, text, fix, _evidence(None, None, cloud_reach.SOURCE))
+    return cloud_reach.describe(skill, folders[True], folders[False], project_root=project)
+
+
+def _cloud_check(consumer: str, skill: str, project, copies: list[dict]) -> dict | None:
+    """Whether a cloud session can load the skill, for Claude Code, Codex or Grok Build."""
+    if consumer not in cloud_reach.CLOUD_CONSUMERS:
+        return None
+    if consumer != "claude-code" and not copies:
+        return None
+    if consumer == "claude-code":
+        result = _claude_cloud_result(skill, project, copies)
+    else:
+        result = _agent_cloud_describe(consumer, skill, project, copies)
+    if result is None:
+        return None
+    state, word, text, fix = result
+    return _check("cloud", state, word, text, fix,
+                  _evidence(None, None, cloud_reach.SOURCES[consumer]))
+
+
+def _agent_cloud_describe(consumer: str, skill: str, project, copies: list[dict]) -> tuple:
+    personal, project_folders, cursor_personal, local = [], [], [], []
+    for copy in copies:
+        path = copy.get("path")
+        if not path:
+            continue
+        folder = Path(str(path))
+        tier = copy.get("tier")
+        if consumer == "codex":
+            (project_folders if tier == "repo" else personal).append(folder)
+        elif tier in {"project", "project-agents", "nested"}:
+            project_folders.append(folder)
+        elif tier == "user":
+            cursor_personal.append(folder)
+        else:
+            local.append(folder)
+    if consumer == "codex":
+        return cloud_reach.describe_codex(skill, personal, project_folders, project_root=project)
+    return cloud_reach.describe_cursor(
+        skill, cursor_personal, local, project_folders, project_root=project)
 
 
 def _unread(copies: list[dict]) -> list[tuple[dict, dict | None]]:
@@ -1743,13 +1777,14 @@ def _settings_ids(consumer: str) -> list[str]:
 def unknown_checks(consumer: str, spec: dict, skill: str, reason: str, *,
                    include_listing: bool = True) -> list[dict]:
     """Checks for a report that could not read the project at all."""
-    sources = {"header": SPEC_SOURCE, "cloud": cloud_reach.SOURCE}
+    sources = {"header": SPEC_SOURCE,
+               "cloud": cloud_reach.SOURCES.get(consumer, cloud_reach.SOURCE)}
     ids = ["winner"]
     ids.extend(_settings_ids(consumer))
     if _name_rule(consumer):
         ids.append("name")
     ids.extend(["header", "description"])
-    if consumer == "claude-code":
+    if consumer in cloud_reach.CLOUD_CONSUMERS:
         ids.append("cloud")
     if include_listing and consumer in LISTING_CONSUMERS:
         ids.append("listing")

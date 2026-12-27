@@ -1,11 +1,26 @@
-"""Which Claude Code skills a cloud session can load, as far as this computer shows.
+"""Which agent skills a cloud session can load, as far as this computer shows.
 
-A cloud session does not read ``~/.claude/skills``. It loads skills turned on in
-the claude.ai account and skills committed to the repository's ``.claude/skills``
-(https://code.claude.com/docs/en/skills, checked 2026-12-25). Sneck cannot see
-the account, only the copies Claude Code has already synced to this computer, so
-an answer that depends on the account says so. Nothing here writes, uploads or
-contacts a server.
+Claude Code: a cloud session does not read ``~/.claude/skills``. It loads skills
+turned on in the claude.ai account and skills committed to the repository's
+``.claude/skills`` (https://code.claude.com/docs/en/skills, checked 2026-12-25).
+Sneck cannot see the account, only the copies Claude Code has already synced
+to this computer, so an answer that depends on the account says so.
+
+Codex: the docs say project repository skills in ``.agents/skills`` are
+available in cloud tasks, while personal local skills do not sync
+(https://learn.chatgpt.com/docs/build-skills, checked 2026-12-27). A pushed
+project copy is still reported broken, not reaching, because openai/codex#52266
+(open since 2026-10-08, reproduced 2026-12-22) reports repository skills are not
+auto-discovered, though Codex can read the file when told its path.
+
+Grok Build (formerly Cursor): ``~/.cursor/skills`` stays local unless Sync
+Skills for Cloud Agents is on, which Sneck cannot see; synced personal skills
+load only in Cloud Agents started by the user, not automation runs.
+``~/.agents/skills`` is not copied. Repository ``.cursor/skills`` and
+``.agents/skills`` copies reach cloud tasks (https://docs.grok.com/build/agents-window/skills,
+checked 2026-12-27).
+
+Nothing here writes, uploads or contacts a server.
 """
 
 from __future__ import annotations
@@ -20,7 +35,16 @@ from .report_text import bounded_text
 from .tree_hash import MAX_SOURCE_FILE_BYTES
 
 SOURCE = "https://code.claude.com/docs/en/skills"
+CODEX_SOURCE = "https://learn.chatgpt.com/docs/build-skills"
+CODEX_ISSUE = "https://github.com/openai/codex/issues/52266"
+CODEX_ISSUE_OPENED = "2026-10-08"
+CODEX_ISSUE_REPRODUCED = "2026-12-22"
+CURSOR_SOURCE = "https://docs.grok.com/build/agents-window/skills"
+SOURCES = {"claude-code": SOURCE, "codex": CODEX_SOURCE, "cursor": CURSOR_SOURCE}
+CLOUD_CONSUMERS = frozenset(SOURCES)
 STATUSES = ("reaches", "not_pushed", "local_only", "unknown")
+CODEX_STATUSES = ("reported_broken", "not_pushed", "local_only", "unknown")
+CURSOR_STATUSES = STATUSES
 MAX_NAMES = 50
 _ACCOUNT = "your claude.ai account"
 _GIT_TIMEOUT = 5.0
@@ -256,6 +280,176 @@ def describe(name: str, personal: list[Path], project: list[Path], *, home=None,
     return "info", "Won’t reach the cloud", _local_text(states), _FIX
 
 
+_CODEX_BUG_TEXT = (
+    "Codex documents that project skills in .agents/skills are available in cloud tasks, "
+    f"but openai/codex#52266 ({CODEX_ISSUE}, opened {CODEX_ISSUE_OPENED}, "
+    f"reproduced {CODEX_ISSUE_REPRODUCED}) reports cloud tasks don’t auto-discover them; "
+    "Codex can still read the file when told its path"
+)
+_CODEX_FIX = "Copy it into the project’s .agents/skills folder, then commit and push it"
+_CURSOR_PERSONAL_UNKNOWN = (
+    "Your own ~/.cursor/skills copy stays local unless Sync Skills for Cloud Agents is on in "
+    "Settings → Agents, and Sneck can’t see that setting. Synced personal skills load only in "
+    "Cloud Agents you start yourself, not in automation runs"
+)
+_CURSOR_FIX = (
+    "Turn on Sync Skills for Cloud Agents, or put a copy in the project’s .cursor/skills folder "
+    "and commit and push it"
+)
+
+
+def codex_status(states: list[str]) -> str:
+    """One cloud status for a Codex skill from its project repository copy states."""
+    if "pushed" in states:
+        return "reported_broken"
+    if "committed" in states:
+        return "not_pushed"
+    if "unknown" in states:
+        return "unknown"
+    return "local_only"
+
+
+def describe_codex(name: str, personal: list[Path], project: list[Path], *,
+                   project_root=None) -> tuple[str, str, str, str | None]:
+    """``(state, word, text, fix)`` for one Codex skill in cloud tasks."""
+    states = list(git_states(project).values()) if project else []
+    status = codex_status(states)
+    if status == "reported_broken":
+        return ("warn", "Documented, but reported broken", _CODEX_BUG_TEXT,
+                "Check it in a cloud task; mention its path if Codex doesn’t find it")
+    if status == "not_pushed":
+        return ("info", "Not pushed yet",
+                "This project’s .agents/skills copy is committed on this computer, but Sneck found no pushed "
+                "branch that has it", "Push the branch you use in cloud tasks")
+    if status == "unknown":
+        return ("unknown", "Can’t tell",
+                "Sneck couldn’t read this project’s Git history, so it can’t tell whether the "
+                ".agents/skills copy is committed", None)
+    if states:
+        text = ("This project’s .agents/skills copy links outside its Git repository, so a cloud task "
+                "can’t follow it" if "outside" in states else
+                "This project’s .agents/skills copy isn’t committed to Git, so a cloud task doesn’t get it")
+        return "info", "Won’t reach the cloud", text, "Commit and push the branch you use in cloud tasks"
+    if personal:
+        return ("info", "Won’t reach the cloud",
+                "Codex cloud tasks don’t read your local skill folders, so this skill is only on this computer",
+                _CODEX_FIX)
+    return ("info", "Won’t reach the cloud",
+            "Sneck found no copy of this skill in the project’s .agents/skills folder or your own skill folders",
+            _CODEX_FIX)
+
+
+def codex_cloud_section(personal: list[str], project: list[tuple[str, Path]], *, scope: str,
+                        project_root=None, project_observed: bool | None = None,
+                        complete: bool = True) -> dict:
+    """The doctor report's summary for every Codex skill name."""
+    section: dict = {"version": 1, "consumer": "codex", "source": CODEX_SOURCE,
+                     "writes_nothing": True, "issue": CODEX_ISSUE,
+                     "issue_opened": CODEX_ISSUE_OPENED,
+                     "issue_reproduced": CODEX_ISSUE_REPRODUCED}
+    if scope not in {"codex", "agents", "all"}:
+        return {**section, "state": "unavailable",
+                "reason": "needs the codex, agents or all scope"}
+    states = git_states([folder for _name, folder in project]) if project else {}
+    by_name: dict[str, list[str]] = {name: [] for name in personal}
+    for name, folder in project:
+        by_name.setdefault(name, []).append(states[folder])
+    groups: dict[str, list[str]] = {status: [] for status in CODEX_STATUSES}
+    for name in sorted(by_name):
+        groups[codex_status(by_name[name])].append(name)
+    observed = project_root is not None if project_observed is None else bool(project_observed)
+    return {
+        **section,
+        "state": "observed" if observed and complete else "partial",
+        "project_observed": observed,
+        "project_complete": bool(complete),
+        "counts": {status: len(names) for status, names in groups.items()},
+        "names": {status: [bounded_text(name, 128) for name in names[:MAX_NAMES]]
+                  for status, names in groups.items()},
+        "total": len(by_name),
+    }
+
+
+def cursor_status(states: list[str], has_personal_cursor: bool) -> str:
+    """One cloud status for a Grok Build skill from project states and ~/.cursor/skills."""
+    if "pushed" in states:
+        return "reaches"
+    if "committed" in states:
+        return "not_pushed"
+    if "unknown" in states or has_personal_cursor:
+        return "unknown"
+    return "local_only"
+
+
+def describe_cursor(name: str, personal_cursor: list[Path], personal_local: list[Path],
+                    project: list[Path], *, project_root=None) -> tuple[str, str, str, str | None]:
+    """``(state, word, text, fix)`` for one Grok Build (Cursor) skill in cloud agents."""
+    states = list(git_states(project).values()) if project else []
+    if "pushed" in states:
+        return ("ok", "Reaches the cloud",
+                "This project’s copy is committed and pushed, so a cloud task on this branch gets the "
+                "pushed version", None)
+    if "committed" in states:
+        return ("info", "Not pushed yet",
+                "This project’s copy is committed on this computer, but Sneck found no pushed branch "
+                "that has it", "Push the branch you use in cloud tasks")
+    if "unknown" in states:
+        return ("unknown", "Can’t tell",
+                "Sneck couldn’t read this project’s Git history, so it can’t tell whether the copy is committed",
+                None)
+    if personal_cursor:
+        text = _CURSOR_PERSONAL_UNKNOWN
+        if states:
+            text += ". This project’s copy isn’t committed and pushed yet"
+        return "unknown", "Can’t tell", text, _CURSOR_FIX
+    if states:
+        text = ("This project’s copy links outside its Git repository, so a cloud task can’t follow it"
+                if "outside" in states else
+                "This project’s copy isn’t committed to Git, so a cloud task doesn’t get it")
+        return "info", "Won’t reach the cloud", text, (
+            "Commit the skill to the repository and push the branch you use in cloud tasks")
+    if personal_local:
+        return ("info", "Won’t reach the cloud",
+                "Grok Build’s cloud docs use the project’s .cursor/skills or .agents/skills folder; "
+                "it doesn’t copy ~/.agents/skills or other local folders, so this copy stays off cloud agents",
+                "Put it in the project’s .cursor/skills folder and commit and push it")
+    return ("info", "Won’t reach the cloud",
+            "Sneck found no copy of this skill in the project’s .cursor/skills or .agents/skills folder, "
+            "or in ~/.cursor/skills",
+            "Put it in the project’s .cursor/skills folder and commit and push it")
+
+
+def cursor_cloud_section(personal_cursor: list[str], personal_local: list[str],
+                         project: list[tuple[str, Path]], *, scope: str,
+                         project_root=None, project_observed: bool | None = None,
+                         complete: bool = True) -> dict:
+    """The doctor report's summary for every Grok Build (Cursor) skill name."""
+    section: dict = {"version": 1, "consumer": "cursor", "source": CURSOR_SOURCE,
+                     "writes_nothing": True}
+    if scope not in {"cursor", "agents", "all"}:
+        return {**section, "state": "unavailable",
+                "reason": "needs the cursor, agents or all scope"}
+    states = git_states([folder for _name, folder in project]) if project else {}
+    cursor_names = set(personal_cursor)
+    by_name: dict[str, list[str]] = {name: [] for name in [*personal_cursor, *personal_local]}
+    for name, folder in project:
+        by_name.setdefault(name, []).append(states[folder])
+    groups: dict[str, list[str]] = {status: [] for status in CURSOR_STATUSES}
+    for name in sorted(by_name):
+        groups[cursor_status(by_name[name], name in cursor_names)].append(name)
+    observed = project_root is not None if project_observed is None else bool(project_observed)
+    return {
+        **section,
+        "state": "observed" if observed and complete else "partial",
+        "project_observed": observed,
+        "project_complete": bool(complete),
+        "counts": {status: len(names) for status, names in groups.items()},
+        "names": {status: [bounded_text(name, 128) for name in names[:MAX_NAMES]]
+                  for status, names in groups.items()},
+        "total": len(by_name),
+    }
+
+
 def cloud_reach_section(personal: list[str], project: list[tuple[str, Path]], *, scope: str,
                         home=None, project_root=None) -> dict:
     """The doctor report's summary for every Claude Code skill name."""
@@ -281,5 +475,8 @@ def cloud_reach_section(personal: list[str], project: list[tuple[str, Path]], *,
     }
 
 
-__all__ = ["SOURCE", "STATUSES", "account_skills", "cloud_reach_section", "describe",
-           "git_states", "status_for"]
+__all__ = ["CLOUD_CONSUMERS", "CODEX_ISSUE", "CODEX_ISSUE_OPENED", "CODEX_ISSUE_REPRODUCED",
+           "CODEX_SOURCE", "CODEX_STATUSES", "CURSOR_SOURCE", "CURSOR_STATUSES", "SOURCE",
+           "SOURCES", "STATUSES", "account_skills", "cloud_reach_section", "codex_cloud_section",
+           "codex_status", "cursor_cloud_section", "cursor_status", "describe", "describe_codex",
+           "describe_cursor", "git_states", "status_for"]

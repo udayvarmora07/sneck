@@ -87,8 +87,10 @@ First release under the name Sneck. It was published before as `skill-control-pl
   updates check for it too. It only reports and does not block anything.
 - Needs attention lists skills in the shared `.agents/skills` folder that Claude Code cannot see (with Copy and
   Undo), and lines in your projects' instruction files that name a file or command the project does not have.
-- "Why isn't it running?" and `doctor` say whether a Claude Code skill reaches Claude's cloud sessions, why, and how
-  to fix it. The check is read-only and makes no network request.
+- "Why isn't it running?" and `doctor` say whether a skill reaches Claude Code's cloud sessions, Codex cloud tasks
+  or Grok Build's (formerly Cursor) cloud agents, why, and how to fix it. Codex project copies are documented but
+  reported broken (openai/codex#52266), and Grok Build personal `~/.cursor/skills` copies stay Can't tell because
+  the sync setting cannot be seen. The check is read-only and makes no network request.
 - Find the problem skill (Advanced): when an agent got worse and you suspect a skill, Sneck turns skills off by halves
   in one project, asks what you see after each step, and puts your settings back at the end.
 - Move rules into skills (Advanced): Sneck reads your `CLAUDE.md` and `AGENTS.md` files, says for each section whether
