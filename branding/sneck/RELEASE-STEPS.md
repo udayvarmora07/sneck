@@ -56,6 +56,15 @@ Steps marked **you** need your accounts or your decision.
    deleting it would let someone else take the name. Decide first whether you want it at all: the rehearsal of
    2026-11-30 found that upgrading through such a package can leave broken commands behind. The README already tells
    1.0.2 users to uninstall and then install, which worked everywhere.
+9. **You: the repository page.** After PyPI has 1.1.0, run these, or set the same under the gear next to "About":
+
+   ```bash
+   gh repo edit udayvarmora07/sneck --homepage https://pypi.org/project/sneck/ --description "See every copy of your SKILL.md skills across coding agents, find the ones that differ, and sync them. Local CLI and web UI, no telemetry."
+   ```
+
+   ```bash
+   gh repo edit udayvarmora07/sneck --add-topic agent-skills,claude-code,claude-skills,codex,opencode,gemini-cli,cursor,antigravity,skill-md,coding-agents,ai-agents,developer-tools,cli,python,local-first
+   ```
 
 Steps 5 and 7 should happen on the same day. Until step 7 finishes, anyone could take `sneck` on PyPI.
 
