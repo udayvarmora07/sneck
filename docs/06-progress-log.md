@@ -25,6 +25,15 @@ had changed. It now marks those copies, counts them and names the next command.
 launch film. The one known advisory, in Vue's server renderer, is in a build tool nobody ships; it waits for a Vue
 upgrade.
 
+**[NOTE]** Turning on the installers' PyPI switch, as the steps ask after the release, broke 13 installer tests that
+assumed it was off, so `main` would have gone red. Each test now sets the switch it means. The switch itself is one
+commit on `release/1.1.0-after-pypi`.
+
+**[NOTE]** Checked on Linux: unit tests on Python 3.11 to 3.14, the PowerShell installer tests under PowerShell 7.4 with
+the switch off and on, the browser suite, HTTP contracts, security, type and property checks, both packages, and the
+upgrade from the published 1.0.2. Seventeen deliberate faults in the new code were all caught. The author of the change
+ran these checks; nobody else has reviewed it. Not run: macOS, Windows, and the release workflow on this branch.
+
 ## 2026-12-25: A pipe in place of SKILL.md no longer hangs Sneck
 
 **[SPEC]** `documents.read_skill_text` opened a skill document without checking what it was, so a named pipe called
