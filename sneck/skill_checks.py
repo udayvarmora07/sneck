@@ -1696,7 +1696,10 @@ def _cloud_check(consumer: str, skill: str, project, copies: list[dict]) -> dict
 
 
 def _agent_cloud_describe(consumer: str, skill: str, project, copies: list[dict]) -> tuple:
-    personal, project_folders, cursor_personal, local = [], [], [], []
+    personal: list[Path] = []
+    project_folders: list[Path] = []
+    cursor_personal: list[Path] = []
+    local: list[Path] = []
     for copy in copies:
         path = copy.get("path")
         if not path:
