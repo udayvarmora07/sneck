@@ -1,10 +1,29 @@
 # Progress Log — Sneck
 
-**Version 0.8.7**
+**Version 0.8.8**
 
 **AI manifest**: Current delivery receipts and a bounded resident window.
 Earlier archived entries are no longer in the tree; git history keeps them. The
 live queue is @task.md. Retained historical sections are explicitly labeled below.
+
+## 2026-12-27: Release 1.1.0 made ready
+
+**[SPEC]** The branch `release/1.1.0` holds the release. The README opens with the problem, a 19-second clip and
+`uvx sneck webui`, and describes only what 1.1.0 has: the "next release" marks, the old page list and the old agent
+names in the screenshots are gone. The changelog has a dated 1.1.0 entry and three features it had missed. The GitHub
+release now links to the changelog; before, its text would have been empty.
+
+**[SPEC]** Trying it as a stranger, in clean Debian containers, found two faults. `uvx sneck` refused to start for a
+new Linux user, because uv creates `~/.local/share` writable for the user's own group. `path_safety` now accepts a
+group-writable base or parent folder when nobody else can be in that group (the user's own primary group with the
+user's name, no other member, no access-control list; Linux only). The library folder itself must still be private.
+`doctor --scope all` compared descriptions only, so it called a library healthy without a word about a copy whose text
+had changed. It now marks those copies, counts them and names the next command.
+
+**[NOTE]** The order of the release changed: tag the branch, wait for PyPI, then move `main`. Otherwise the README on
+`main` would tell people to run `uvx sneck` while the name is still free. The clip is cut from the owner's second
+launch film. The one known advisory, in Vue's server renderer, is in a build tool nobody ships; it waits for a Vue
+upgrade.
 
 ## 2026-12-25: A pipe in place of SKILL.md no longer hangs Sneck
 

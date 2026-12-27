@@ -558,7 +558,9 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
 class ReleaseClaimContractTests(unittest.TestCase):
     def test_pypi_claims_confirm_publication_and_install_paths(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("From the next release the PyPI package is `sneck`", readme)
+        self.assertIn("Since 1.1.0 the PyPI package is `sneck`", readme)
+        # The README is also the PyPI page, so it may only describe what a release has.
+        self.assertNotIn("next release", readme.lower())
         self.assertIn("Release 1.0.2 was published as `skill-control-plane`", readme)
         self.assertIn("pip uninstall skill-control-plane", readme)
         self.assertIn("pip install sneck", readme)
@@ -566,6 +568,19 @@ class ReleaseClaimContractTests(unittest.TestCase):
         self.assertIn("releases up to 1.0.2 used `skillsmgr`, which no longer exists", readme)
         self.assertNotIn("not on PyPI yet", readme)
         self.assertNotIn("future release", readme)
+
+    def test_the_readme_opens_with_the_problem_a_clip_and_one_command(self):
+        opening = (ROOT / "README.md").read_text(encoding="utf-8").split("\n## ", 1)[0]
+        clip = opening.index("docs/images/sneck-clip.webp")
+        command = opening.index("```bash\nuvx sneck webui\n```")
+        self.assertLess(opening.index("and the others still have the old copy."), clip)
+        self.assertLess(clip, command)
+        self.assertEqual(opening.count("```"), 2, "one command, not a menu")
+        self.assertLess(opening[:command].count("\n"), 25)
+
+    def test_the_changelog_has_an_entry_for_the_version_being_released(self):
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertRegex(changelog, rf"(?m)^## \[{re.escape(__version__)}\] — \d{{4}}-\d{{2}}-\d{{2}}$")
 
     def test_pypi_badge_links_to_published_project(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

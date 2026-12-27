@@ -4,14 +4,26 @@
 
 # Sneck
 
-**One place to inspect, sync and back up `SKILL.md` skills across your coding agents.**
+**You fixed a skill for one coding agent, and the others still have the old copy.**
 
-A local CLI and web UI for Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Antigravity, Command Code and anything that reads `~/.agents/skills`.
-No account, no telemetry, no runtime dependencies.
+<img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/sneck-clip.webp" width="720" alt="A 19-second film. An agent keeps reviewing the lock file, because its copy of the code-review skill lacks the line Skip generated files. Sneck marks that copy as different, shows the missing line and copies the shared version to it.">
+
+</div>
+
+Sneck shows every copy of your `SKILL.md` skills in one table, marks the ones that differ and copies the right version across. Try it without installing it:
+
+```bash
+uvx sneck webui
+```
+
+It opens in your browser and runs only on your machine. No `uvx`? Use the [one-line installer](#install) for Linux, macOS or Windows.
+
+<div align="center">
 
 <img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/claude-code.svg" width="28" height="28" alt="Claude Code" title="Claude Code"> <img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/codex.png" width="28" height="28" alt="Codex" title="Codex"> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/cursor-light.png"><img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/cursor.png" width="28" height="28" alt="Grok Build (formerly Cursor)" title="Grok Build (formerly Cursor)"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/opencode-dark.svg"><img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/opencode-light.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture> <img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/gemini-cli.png" width="28" height="28" alt="Gemini CLI" title="Gemini CLI"> <img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/command-code.svg" width="28" height="28" alt="Command Code" title="Command Code"> <img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/agents/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">
 
-Agent names and logos belong to their owners. Sneck is not made or endorsed by them.
+Works with Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Antigravity, Command Code and anything that reads `~/.agents/skills`.
+No account, no telemetry, no runtime dependencies.
 
 [![CI](https://github.com/udayvarmora07/sneck/actions/workflows/ci.yml/badge.svg)](https://github.com/udayvarmora07/sneck/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/sneck.svg)](https://pypi.org/project/sneck/)
@@ -19,39 +31,11 @@ Agent names and logos belong to their owners. Sneck is not made or endorsed by t
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/udayvarmora07/sneck/blob/main/LICENSE)
 [![Dependencies: none](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](https://github.com/udayvarmora07/sneck/blob/main/pyproject.toml)
 
-[Install](#install) · [Quickstart](#quickstart) · [Web UI](#the-web-ui) · [Recipes](#recipes) · [Privacy](#what-it-will-not-do-and-what-leaves-your-machine) · [Docs](#documentation-map) · [Contributing](#contributing)
+[Install](#install) · [Quickstart](#quickstart) · [Web UI](#the-web-ui) · [Recipes](#recipes) · [AI assist](#ai-assist-optional-bring-your-own-key) · [Privacy](#what-it-will-not-do-and-what-leaves-your-machine) · [FAQ](#troubleshooting-and-faq) · [Docs](#documentation-map) · [Contributing](#contributing)
 
-![Skills table in light mode](https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/paper-skills-light.png)
-
-![Skills table in dark mode](https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/paper-skills-dark.png)
-
-![Skills table on a phone](https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/paper-skills-phone.png)
-
-<sub>Skills table views captured with synthetic fixtures. No personal skills are shown.</sub>
+<sub>Agent names and logos belong to their owners. Sneck is not made or endorsed by them.</sub>
 
 </div>
-
----
-
-## Table of contents
-
-- [Why this exists](#why-this-exists)
-- [Features](#features)
-- [Install](#install)
-- [Quickstart](#quickstart)
-- [Core ideas in 60 seconds](#core-ideas-in-60-seconds)
-- [Agent scopes](#agent-scopes)
-- [The web UI](#the-web-ui)
-- [Recipes](#recipes)
-- [AI assist (optional, bring your own key)](#ai-assist-optional-bring-your-own-key)
-- [What it will not do, and what leaves your machine](#what-it-will-not-do-and-what-leaves-your-machine)
-- [How it works](#how-it-works)
-- [Troubleshooting and FAQ](#troubleshooting-and-faq)
-- [Documentation map](#documentation-map)
-- [Contributing](#contributing)
-- [Security](#security)
-- [Roadmap](#roadmap)
-- [License](#license)
 
 ---
 
@@ -79,14 +63,13 @@ Sneck inventories copies in supported skill folders. It shows where they differ 
 | **Explain agent behaviour** | `doctor --explain` identifies likely copies from documented discovery rules and flags ambiguous cases. |
 | **Budget context** | `tokens` shows how much of a model's context window your skills take. |
 | **Local web UI** | A full interface on `127.0.0.1`, vendored Vue, nothing to build, works offline. |
-| **Optional AI checks** | Bring your own key to test whether a skill gets picked, tighten descriptions and get review briefings. Off by default. (from the next release) |
+| **Optional AI checks** | Bring your own key to test whether a skill gets picked, tighten descriptions and get review briefings. Off by default. |
 | **Zero dependencies** | Python standard library only. |
 
 ## Install
 
-`sneck` reaches PyPI with the next release. Until then, the commands below install
-the current `main` branch from GitHub. This guide also marks features that arrive
-in the next release. [Release history](https://github.com/udayvarmora07/sneck/releases)
+Sneck needs Python 3.11 or newer. `uvx` and the installers below fetch one if you
+don't have it. [Release history](https://github.com/udayvarmora07/sneck/releases)
 
 ### One command
 
@@ -127,8 +110,8 @@ Prefer to read it first? Download [`install.sh`](https://github.com/udayvarmora0
 | Option (`install.sh` / `install.ps1`) | What it does |
 |---|---|
 | `--with-tiktoken` / `-WithTiktoken` | Also install `tiktoken` for exact token counts. It downloads one encoding file on first use. |
-| `--version X.Y.Z` / `-Version X.Y.Z` | Install that release from PyPI instead of the latest. Refused until `sneck` is on PyPI. |
-| `--source` / `-Source` | Install the current `main` branch from GitHub. This is the default until `sneck` is on PyPI. |
+| `--version X.Y.Z` / `-Version X.Y.Z` | Install that release from PyPI instead of the latest. |
+| `--source` / `-Source` | Install the current `main` branch from GitHub instead of the latest release. |
 | `--from SPEC` / `-From SPEC` | Install from a local checkout, a URL or a wheel. |
 | `--method uv\|pipx\|venv` / `-Method …` | Pick the method instead of reusing an existing install or the first one available. |
 | `--dry-run` / `-DryRun` | Print the commands, change nothing. |
@@ -144,20 +127,19 @@ curl -fsSL https://raw.githubusercontent.com/udayvarmora07/sneck/main/install.sh
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/udayvarmora07/sneck/main/install.ps1))) -WithTiktoken
 ```
 
-### With pipx or pip
-
-Only from the next release. Do not run these before it: until then, a `sneck` on
-PyPI would not be ours.
+### With uv, pipx or pip
 
 ```bash
-pipx install sneck   # isolated app environment
+uv tool install sneck   # isolated app environment
 # or
-pip install sneck
+pipx install sneck      # the same, with pipx
+# or
+pip install sneck       # into the current environment
 ```
 
 ### Upgrading from 1.0.2
 
-From the next release the PyPI package is `sneck` and the only command is `sneck`. Release 1.0.2 was published as `skill-control-plane` and installs the `skills-mgr` command. The import package is now `sneck` (`python3 -m sneck`; releases up to 1.0.2 used `skillsmgr`, which no longer exists).
+Since 1.1.0 the PyPI package is `sneck` and the only command is `sneck`. Release 1.0.2 was published as `skill-control-plane` and installs the `skills-mgr` command. The import package is now `sneck` (`python3 -m sneck`; releases up to 1.0.2 used `skillsmgr`, which no longer exists).
 
 - The one-command installers remove the old package for you. If you installed it by hand, run `pipx uninstall skill-control-plane` or `pip uninstall skill-control-plane` first. Your skills are not touched.
 - On first use, `sneck` renames your library from `~/.local/share/skills-manager` to `~/.local/share/sneck` and leaves a link at the old path. If you set `SKILLS_MANAGER_DATA`, it is still read.
@@ -180,13 +162,15 @@ Anywhere this README says `sneck`, you can use `python3 -m sneck`.
 
 ## Quickstart
 
-Start by inventorying the folders and copies Sneck can see. These
-commands leave your skill files untouched.
+Start with the skills you already have. These commands only read them:
 
 ```bash
-sneck scopes
-sneck list --scope all
+sneck doctor --scope all   # where each agent's skills are, and which copies differ
+sneck list --scope all     # every copy, with its description
 ```
+
+When a copy differs, compare the versions in the [web UI](#the-web-ui), or see
+[Find and fix copies that drifted apart](#recipes).
 
 ### Try recovery with a sample skill
 
@@ -240,8 +224,8 @@ To inspect your real skills in the browser, use the [web UI](#the-web-ui).
 | `cursor` | `~/.cursor/skills` | Grok Build (formerly Cursor) |
 | `opencode` | `~/.config/opencode/skills` | OpenCode |
 | `gemini` | `~/.gemini/skills` | Gemini CLI, and the Antigravity terminal |
-| `antigravity` | `~/.gemini/config/skills` | Antigravity (from the next release) |
-| `commandcode` | `~/.commandcode/skills` | Command Code (from the next release) |
+| `antigravity` | `~/.gemini/config/skills` | Antigravity |
+| `commandcode` | `~/.commandcode/skills` | Command Code |
 | `agents` | `~/.agents/skills` | Codex, Command Code, OpenCode and other tools that read the shared folder |
 | `all` | every scope above, merged | read-only combined view |
 
@@ -259,16 +243,16 @@ sneck webui --port 9000     # another port
 
 | Page | What you do there |
 |---|---|
-| **Overview** | See counts, scopes and a short guide to the first scan. |
-| **Library** | Browse skills and observed agent copies, then read, edit, validate, sync or remove them. |
-| **Profiles** | Review and apply reusable skill profiles. |
-| **Workspaces** | Inspect consumers and projects and their adapter observations. |
-| **Install** | Install via a runner or from the skills.sh registry, with a review step. |
-| **Recovery** | Review trash, source snapshots, history, backups and imports. |
-| **Quality** | Review validity, provenance and size evidence without collapsing it into a score. |
-| **Settings** | Theme, text size and local preferences. |
+| **Skills** | See every skill against every agent, turn a copy on or off with a click, and open a skill to read, edit or sync it. |
+| **Needs attention** | Work through copies that differ, broken documents and skills worth a second look. |
+| **Trash & backups** | Restore removed skills and earlier versions, and make or import a backup. |
+| **Advanced** | Install and update skills, choose skills per project, check their quality, and change settings. |
 
-The next release groups these into four places: Skills, Needs attention, Trash & backups and Advanced. On a phone they sit in a bottom tab bar.
+On a phone these sit in a bottom tab bar.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/paper-skills-dark.png"><img src="https://raw.githubusercontent.com/udayvarmora07/sneck/main/docs/images/paper-skills-light.png" alt="The Skills page: one row per skill, one column per agent, with a copy marked as different"></picture>
+
+<sub>Made-up skills in the current app.</sub>
 
 Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> for the command palette and <kbd>?</kbd> for shortcuts.
 
@@ -298,8 +282,8 @@ The same server is a JSON REST API for local scripts and editor extensions. Call
 <summary><b>Find and fix copies that drifted apart</b></summary>
 
 ```bash
-sneck doctor --scope all                     # same-name skills in several places; flags differing descriptions
-sneck doctor --hygiene --scope all           # also flags copies whose bodies differ (divergent-name)
+sneck doctor --scope all                     # skills held in several places, and which copies differ
+sneck doctor --hygiene --scope all           # the full report, with every problem found
 sneck view deploy-staging --scope claude-code
 sneck sync deploy-staging --from claude-code --to agents --force   # old copy is snapshotted first
 ```
@@ -415,8 +399,8 @@ Scores are written as files under the data directory. They are advisory and neve
 
 ## AI assist (optional, bring your own key)
 
-AI features arrive in the next release. They are **off until you choose a provider**
-in the web UI (**Tools → AI assist → Settings**). Supported providers: Anthropic, OpenAI-compatible endpoints (OpenAI, OpenRouter, Gemini's compatibility endpoint) and local models through Ollama or LM Studio.
+AI features are **off until you choose a provider**
+in the web UI (**Settings → AI service**). Supported providers: Anthropic, OpenAI-compatible endpoints (OpenAI, OpenRouter, Gemini's compatibility endpoint) and local models through Ollama or LM Studio.
 
 - **Trigger test:** does the agent pick the right skill for a given prompt?
 - **Improve a description:** proposals verified on held-out prompts, applied only through a normal edit.
@@ -427,7 +411,7 @@ Guard rails: environment-variable keys take precedence, and a stored key is neve
 From the CLI or CI (estimate by default; `--run` sends):
 
 ```bash
-sneck ai trigger-test --scope claude-code --saved --json   # from the next release
+sneck ai trigger-test --scope claude-code --saved --json
 ```
 
 Details: [AI CLI/CI contract](https://github.com/udayvarmora07/sneck/blob/main/docs/42-ai-cli-ci-2026-11-09.md) and [AI features research](https://github.com/udayvarmora07/sneck/blob/main/docs/39-ai-features-research-and-catalogue-2026-11-09.md).
@@ -440,7 +424,7 @@ It will **not**:
 
 - send telemetry, analytics, crash reports or update checks;
 - run in the background or install a daemon;
-- write an agent's native settings files without a reviewed preview: from the next release, `native-profile apply` writes the selected project's native skill settings and `picker install` adds one prompt hook to the user settings file, both only after a read-only preview and a matching plan token; outside those reviewed commands, native settings files (Claude Code settings, OpenCode permissions, Codex `config.toml` and similar) are read for display only;
+- write an agent's native settings files without a reviewed preview: `native-profile apply` writes the selected project's native skill settings and `picker install` adds one prompt hook to the user settings file, both only after a read-only preview and a matching plan token; outside those reviewed commands, native settings files (Claude Code settings, OpenCode permissions, Codex `config.toml` and similar) are read for display only;
 - pick a winner where an agent's loading order is undocumented;
 - delete a skill outright unless you ask it to purge (removal goes to trash);
 - listen on anything but loopback.
@@ -451,9 +435,9 @@ Network traffic happens **only** in these cases:
 |---|---|---|
 | You browse, search or fetch from the registry | `https://skills.sh` only; other hosts and redirects are refused | The query or skill id, plus `SNECK_REGISTRY_TOKEN` / `VERCEL_OIDC_TOKEN` if you set one |
 | You run a package install (`install SOURCE` without `--dry-run`/`--preview`) | Whatever `npx`/`pnpm`/`yarn`/`bunx skills add` contacts | Decided by that tool, not by this one |
-| You turn on AI assist and run a check (from the next release) | The provider and endpoint you configured | The prompts, skill names and descriptions (and, for some checks, skill bodies) that the check shows you in estimate mode |
-| You opt into the SkillSpector scan (`--external-scan`) (from the next release) | `api.osv.dev`, from SkillSpector | Declared dependency names |
-| You opt into its LLM mode (`--external-scan-llm`) (from the next release) | The LLM provider you configured | Skill file contents, using your own key from the environment |
+| You turn on AI assist and run a check | The provider and endpoint you configured | The prompts, skill names and descriptions (and, for some checks, skill bodies) that the check shows you in estimate mode |
+| You opt into the SkillSpector scan (`--external-scan`) | `api.osv.dev`, from SkillSpector | Declared dependency names |
+| You opt into its LLM mode (`--external-scan-llm`) | The LLM provider you configured | Skill file contents, using your own key from the environment |
 | `tiktoken` is installed (optional) | tiktoken's download host, once, then cached | A request for the `cl100k_base` encoding file |
 
 `webui` also opens your default browser on the local URL. Pass `--no-browser` to skip that.
@@ -487,8 +471,8 @@ Deeper reading: [architecture](https://github.com/udayvarmora07/sneck/blob/main/
 <summary><b>"unsafe data root: … is writable by another user"</b></summary>
 
 The data root (the base folder: `$SNECK_DATA`, `$XDG_DATA_HOME`, or
-`~/.local/share`) must not be writable by other users. Run the exact
-command the message prints, for example:
+`~/.local/share`) must not be writable by other users. A Linux group that only
+you are in is fine. Run the exact command the message prints, for example:
 
 ```bash
 chmod 700 ~/.local/share/sneck

@@ -1,5 +1,14 @@
 # Task Checklist — Sneck
 
+- [/] Release 1.1.0 (2026-12-27), on the branch `release/1.1.0`; see `branding/sneck/RELEASE-STEPS.md`
+  - [x] README opens with the problem, a clip and one command, and describes the released product
+  - [x] Clean-machine installs tried: installer, `uvx`, pipx and pip; `uvx` failed for new Linux users and is fixed
+  - [x] `doctor --scope all` says which copies differ
+  - [x] Changelog dated, with the three features it had missed; the GitHub release links to it
+  - [ ] Owner: publishers, tag, then merge `release/1.1.0-after-pypi` (steps 5 and 7)
+- [ ] After 1.1.0: move Vue from 3.5.13 to 3.5.42 or newer. GHSA-g2v6-rqmx-r4w6 is in `@vue/server-renderer`, which
+  only the page build installs and nothing uses; forcing that one package breaks `npm ci`
+
 - [x] A pipe named `SKILL.md` no longer hangs Sneck; it is listed as unreadable (2026-12-25); see `docs/06-progress-log.md`
 
 - [/] Cloud check (2026-12-25), approved by the owner; see `docs/06-progress-log.md`
@@ -16,7 +25,7 @@
 
 - [/] Installers and the unclaimed PyPI name (2026-12-24); see `branding/sneck/RELEASE-STEPS.md`
   - [x] Both installers use GitHub `main` until `sneck` is published, with tests
-  - [ ] Owner: add the PyPI and TestPyPI publishers and publish, then turn on `ON_PYPI` and `$OnPyPI`
+  - [ ] Owner: add the PyPI and TestPyPI publishers and publish; the switch waits in `release/1.1.0-after-pypi`
 
 - [/] Skills market, X and future research (2026-12-24); see docs/71
   - [x] X, Reddit, launch sites, GitHub count, sales history, future view, re-ranked ideas
@@ -74,9 +83,9 @@
   - [x] Skills come back when another program changed the settings file
   - [x] Release name settled as `sneck` (2026-12-22); package, folder, web
         page code, installers, links and current docs renamed
-  - [ ] Committed locally, not pushed or published; the PyPI publishers are
-        the owner's step (the GitHub repository is renamed)
-  - [ ] Before release: remove the README's "from the next release" marks
+  - [x] On GitHub `main` since 2026-12-24
+  - [ ] Published: the PyPI publishers are the owner's step (see Release 1.1.0 above)
+  - [x] Before release: remove the README's "from the next release" marks
 
 - [/] Automatic skill selection (2026-12-17): see the research in
   @docs/67-automatic-skill-selection-research-2026-12-17.md and the design in

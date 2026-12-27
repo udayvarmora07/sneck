@@ -1,7 +1,7 @@
 # Releasing as Sneck
 
-Written 2026-12-13, updated 2026-12-24. The repository is renamed and the code is on GitHub `main`; nothing is published yet. Steps marked
-**you** need your accounts or your decision.
+Written 2026-12-13, updated 2026-12-27. Version 1.1.0 is ready on the branch `release/1.1.0`; nothing is published yet.
+Steps marked **you** need your accounts or your decision.
 
 ## Until `sneck` is published
 
@@ -38,19 +38,26 @@ Written 2026-12-13, updated 2026-12-24. The repository is renamed and the code i
 5. **You: add the publishers.** On PyPI and TestPyPI, add a pending publisher for project `sneck`: owner
    `udayvarmora07`, repository `sneck`, workflow `release.yml`, environment `release` (PyPI) or `testpypi`
    (TestPyPI).
-6. **Before the tag:** remove the README's "from the next release" marks, its warning about `pip install sneck` and
-   its 1.0.2-only text (it is also the PyPI page).
-7. **You: approve the release.** Pushing the tag `v1.1.0` publishes to TestPyPI, then PyPI, then checks the
-   downloads and makes the GitHub release. This is the moment the name becomes yours on PyPI. Then turn on
-   `ON_PYPI` and `$OnPyPI` in the installers on `main`.
-   The private-environment method keeps a copy of `main` that already says 1.1.0; those users run the installer
-   with `--uninstall` first.
+6. **Done (2026-12-27):** the README has no "next release" marks left, and the changelog has a dated 1.1.0 entry.
+   If you tag on another day, change that date first.
+7. **You: release from the branch, then move `main`.** The order matters: the new README says `uvx sneck`, so `main`
+   must not carry it while someone else could still take the name.
+   1. Put the tag `v1.1.0` on the last commit of `release/1.1.0` and push the tag. It publishes to TestPyPI, then
+      PyPI, then checks the downloads and makes the GitHub release. **Nothing asks you again after the tag**, because
+      the `release` environment has no required reviewer. Add yourself there first if you want that stop.
+   2. When https://pypi.org/project/sneck/ shows 1.1.0, merge `release/1.1.0-after-pypi` into `main`. It is the same
+      branch plus one commit that turns on `ON_PYPI` and `$OnPyPI`, so the installers use PyPI from then on.
+
+   People who installed with the private-environment method already have a copy of `main` that says 1.1.0; they run
+   the installer with `--uninstall` first.
 8. **Point 1.0.2 users to `sneck`.** Publish one last release of the 1.0.2 package (named in the README under
    "Upgrading from 1.0.2") that only depends on `sneck` and says so on its page. It must ship **no commands and
    no Python package of its own**. Its PyPI publisher is a separate project setting. Keep the old project:
-   deleting it would let someone else take the name.
+   deleting it would let someone else take the name. Decide first whether you want it at all: the rehearsal of
+   2026-11-30 found that upgrading through such a package can leave broken commands behind. The README already tells
+   1.0.2 users to uninstall and then install, which worked everywhere.
 
-Steps 3 to 7 should happen on the same day. Until step 7 finishes, anyone could take `sneck` on PyPI.
+Steps 5 and 7 should happen on the same day. Until step 7 finishes, anyone could take `sneck` on PyPI.
 
 ## If `sneck` is taken before step 7
 

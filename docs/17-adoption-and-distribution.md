@@ -1,6 +1,6 @@
 # Adoption and Distribution Brief — Sneck
 
-**Version 1.2.0**
+**Version 1.2.1**
 
 **AI manifest:** Current DEL-11 proof story, migration guide, installation
 claims, and design-partner brief. Product and migration claims were recorded
@@ -75,8 +75,8 @@ Verified local distribution claims on this tree:
 
 - Python 3.11+ and a stdlib-only runtime for this checkout. The published
   1.0.2 package requires Python 3.10 or newer.
-- `pip install sneck` / `pipx install sneck` from the next release (not on PyPI
-  yet);
+- `uvx sneck`, `pip install sneck` and `pipx install sneck`, tried in clean
+  containers with the built 1.1.0 wheel; from PyPI itself once it is published;
 - `sneck webui --no-browser` starts the loopback UI, with the canonical
   bind at `127.0.0.1`;
 - the optional `desktop_launcher.py` is unbundled, loopback-only, and not a
@@ -128,8 +128,10 @@ python -m tools.verify_upgrade --dist-dir dist
 For an offline rehearsal, pass `--baseline-wheel PATH` with the pinned wheel
 from PyPI. The checksum requirement is the same.
 
-**[SPEC]** Before a release that ships `sneck`, remove the README's "from the
-next release" marks, because the README is also the PyPI page.
+**[SPEC]** The README is also the PyPI page, so it may only describe what a
+release has; a test refuses "next release" in it. Publish from the release
+branch's tag first and move `main` to it afterwards, so that GitHub never shows
+`uvx sneck` while the name is still free on PyPI.
 
 **[SPEC]** Until PyPI has our `sneck`, both one-command installers install from GitHub `main` and refuse `--version`,
 so nobody who registers the name first can reach their users. Turn on `ON_PYPI` (`install.sh`) and `$OnPyPI`

@@ -4,8 +4,23 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-27
+
+First release under the name Sneck. It was published before as `skill-control-plane` (command `skills-mgr`).
+
+### Highlights
+
+- `uvx sneck webui` runs it without installing, and a one-line installer sets it up on Linux, macOS and Windows.
+- A new web UI shows one table of skills against agents, so a copy that has drifted stands out.
+- Antigravity and Command Code are scopes of their own, and Cursor is now shown as Grok Build.
+- Sneck warns about code hidden in a skill, shows what it found before you import one, and lets you review updates.
+- Optional AI checks with your own key, off until you pick a provider.
+- Upgrading from 1.0.2? Read [Upgrading from 1.0.2](https://github.com/udayvarmora07/sneck#upgrading-from-102) first.
+
 ### Changed
 
+- `sneck doctor --scope all` now says which skills have copies that differ, and how to compare them. Before, it only
+  noticed different descriptions, so a changed instruction went unmentioned. `--json` has it as `documents_differ`.
 - **Large libraries respond faster.** On a copy of a real library (1,337 skill documents in three agent
   folders), the Needs attention check went from 2.4 s and 3.4 MB to 0.2 s and 32 KB, and switching a skill on or
   off applies in about 60 ms instead of 250 ms. `sneck scopes --no-tokens` and `sneck tokens NAME` take less than
@@ -50,6 +65,10 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
   macOS and Windows on x86_64 and arm64. Platform wheels ship the embedded-data third-party notices in their
   licence metadata. Other platforms still install the pure wheel.
 
+- `uvx sneck`, pipx and pip installs start on a new Linux account. uv and others create `~/.local/share` writable
+  for the user's own group, and Sneck refused that folder. It now accepts a group that only you are in; a shared
+  group, a world-writable folder or an access-control list is still refused.
+- `sneck webui` shows its address in a log or a pipe straight away.
 - The one-command installer no longer creates folders that other users can write to. Where new folders are
   group-writable by default (common on Ubuntu), Sneck refused to start after a first install.
 - The one-command installer ends with a working `sneck`, checks itself and prints one next step. It can fetch a
@@ -63,6 +82,13 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ### Added
 
+- Sneck looks for hidden code in your installed skills, such as a script a skill asks to run first or a file that
+  unpacks data and runs it. It shows on Needs attention, Quality and in `doctor --hygiene`, and import, install and
+  updates check for it too. It only reports and does not block anything.
+- Needs attention lists skills in the shared `.agents/skills` folder that Claude Code cannot see (with Copy and
+  Undo), and lines in your projects' instruction files that name a file or command the project does not have.
+- "Why isn't it running?" and `doctor` say whether a Claude Code skill reaches Claude's cloud sessions, why, and how
+  to fix it. The check is read-only and makes no network request.
 - Find the problem skill (Advanced): when an agent got worse and you suspect a skill, Sneck turns skills off by halves
   in one project, asks what you see after each step, and puts your settings back at the end.
 - Move rules into skills (Advanced): Sneck reads your `CLAUDE.md` and `AGENTS.md` files, says for each section whether

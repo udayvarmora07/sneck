@@ -694,6 +694,7 @@ jobs:
       - name: Create GitHub Release with the exact artifacts
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5 — 2026-12-10 reviewed
         with:
+          body: "What changed: https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md"
           files: |
             dist/*.whl
             dist/*.tar.gz
