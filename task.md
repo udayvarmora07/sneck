@@ -5,6 +5,7 @@
   - [x] Clean-machine installs tried: installer, `uvx`, pipx and pip; `uvx` failed for new Linux users and is fixed
   - [x] `doctor --scope all` says which copies differ
   - [x] Changelog dated, with the three features it had missed; the GitHub release links to it
+  - [x] CI passed on Linux, macOS and Windows, and the release rehearsal passed on all six systems without publishing (2026-12-27)
   - [ ] Owner: publishers, tag, then merge `release/1.1.0-after-pypi` (steps 5 and 7)
 - [ ] After 1.1.0: move Vue from 3.5.13 to 3.5.42 or newer. GHSA-g2v6-rqmx-r4w6 is in `@vue/server-renderer`, which
   only the page build installs and nothing uses; forcing that one package breaks `npm ci`
@@ -59,7 +60,7 @@
   - [x] Windows run on GitHub (test branch)
   - [x] macOS run on GitHub, Intel, with the Gemini settings fix
   - [x] Full CI run with the faster search: Linux, Windows, Intel macOS, browser
-  - [ ] Full test suite on Apple chips (the release checks passed there)
+  - [x] Full test suite on Apple chips (CI run 52079056873, 2026-12-27)
   - [x] Release rehearsal without publishing: all six systems pass
   - [x] The release check reads the Intel macOS program's oldest supported version
   - [x] Windows packages carry the picker notice byte for byte

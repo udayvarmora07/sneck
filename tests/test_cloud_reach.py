@@ -94,6 +94,10 @@ class TestAccountCopies(CloudCase):
              str(self.home / ".claude/skills/deploy"), str(document_path.parent)],
             cwd=Path(cloud_reach.__file__).parent.parent, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.stdout.strip(), "False", result.stderr)
+        self.assertIn("deploy", cloud_reach.account_skills(self.home)["unreadable"])
+        check = self.cloud()
+        self.assertEqual((check["state"], check["word"]), ("unknown", "Can’t tell"))
+        self.assertIn("synced copy", check["text"])
 
     def test_a_name_in_only_one_of_two_accounts_is_unknown(self):
         self.home_skill(".claude/skills")

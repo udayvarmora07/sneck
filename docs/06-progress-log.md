@@ -29,10 +29,13 @@ upgrade.
 assumed it was off, so `main` would have gone red. Each test now sets the switch it means. The switch itself is one
 commit on `release/1.1.0-after-pypi`.
 
-**[NOTE]** Checked on Linux: unit tests on Python 3.11 to 3.14, the PowerShell installer tests under PowerShell 7.4 with
+**[NOTE]** Checked locally on Linux: unit tests on Python 3.11 to 3.14, the PowerShell installer tests under PowerShell 7.4 with
 the switch off and on, the browser suite, HTTP contracts, security, type and property checks, both packages, and the
 upgrade from the published 1.0.2. Seventeen deliberate faults in the new code were all caught. The author of the change
-ran these checks; nobody else has reviewed it. Not run: macOS, Windows, and the release workflow on this branch.
+ran these checks; nobody else has reviewed it. On GitHub, CI run `52079056873` passed on Linux, macOS (Apple chips)
+and Windows, including real installs with both installers. Release rehearsal run `52079061038` passed on all six
+systems without publishing (one macOS job was rerun after GitHub cancelled it for runner capacity). A synced
+claude.ai skill folder whose `SKILL.md` is a pipe now answers "Can’t tell" instead of claiming it reaches the cloud.
 
 ## 2026-12-25: A pipe in place of SKILL.md no longer hangs Sneck
 

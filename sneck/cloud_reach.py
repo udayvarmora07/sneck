@@ -153,21 +153,31 @@ def account_skills(home=None, project=None) -> dict:
     base, folders, complete = hygiene_plugins.synced_skill_folders(
         home if home is not None else paths.home_dir(), project)
     accounts: dict[str, dict[str, Path]] = {}
+    unreadable: set[str] = set()
     for folder in folders:
         inside = folder.relative_to(base).parts
         accounts.setdefault(inside[0] if len(inside) > 1 else "", {})[folder.name] = folder
+        try:
+            read_regular_file(folder / "SKILL.md", MAX_SOURCE_FILE_BYTES)
+        except (OSError, ValueError):
+            unreadable.add(folder.name)
     every = {name: folder for group in accounts.values() for name, folder in group.items()}
     shared = {name for name in every if all(name in group for group in accounts.values())}
     return {
         "known": bool(every) and complete,
-        "all": {name: every[name] for name in shared},
+        "all": {name: every[name] for name in shared - unreadable},
         "some": set(every) - shared,
+        "unreadable": unreadable,
     }
 
 
 def status_for(name: str, states: list[str], account: dict) -> str:
     """One status for a skill name from its project copies and the synced account."""
-    if "pushed" in states or name in account["all"]:
+    if "pushed" in states:
+        return "reaches"
+    if name in account.get("unreadable", ()):
+        return "unknown"
+    if name in account["all"]:
         return "reaches"
     if "committed" in states:
         return "not_pushed"
@@ -205,6 +215,8 @@ def _reach_text(name: str, personal: list[Path], states: list[str], account: dic
 def _unknown_text(states: list[str], account: dict, name: str) -> str:
     if "unknown" in states:
         return "Sneck couldn’t read this project’s Git history, so it can’t tell whether the copy is committed"
+    if name in account.get("unreadable", ()):
+        return "The synced copy of this skill on this computer can’t be read, so Sneck can’t tell whether your account has it"
     if name in account["some"]:
         return "Several claude.ai accounts have synced here and only some have this skill"
     return ("Cloud sessions don’t read this computer’s skill folders. No complete claude.ai sync was "
@@ -246,7 +258,7 @@ def cloud_reach_section(personal: list[str], project: list[tuple[str, Path]], *,
         return {**section, "state": "unavailable", "reason": "needs the claude-code scope or all scopes"}
     account = account_skills(home, project_root)
     states = git_states([folder for _name, folder in project])
-    by_name: dict[str, list[str]] = {name: [] for name in [*personal, *account["all"], *account["some"]]}
+    by_name: dict[str, list[str]] = {name: [] for name in [*personal, *account["all"], *account["some"], *account.get("unreadable", ())]}
     for name, folder in project:
         by_name.setdefault(name, []).append(states[folder])
     groups: dict[str, list[str]] = {status: [] for status in STATUSES}
