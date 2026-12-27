@@ -143,24 +143,30 @@ def git_states(folders: list[Path]) -> dict[Path, str]:
     return states
 
 
+def _add_synced_skill(folder: Path, base: Path, accounts: dict[str, dict[str, Path]],
+                      unreadable: set[str]) -> None:
+    inside = folder.relative_to(base).parts
+    accounts.setdefault(inside[0] if len(inside) > 1 else "", {})[folder.name] = folder
+    try:
+        read_regular_file(folder / "SKILL.md", MAX_SOURCE_FILE_BYTES)
+    except (OSError, ValueError):
+        unreadable.add(folder.name)
+
+
 def account_skills(home=None, project=None) -> dict:
-    """Skills Claude Code has synced from claude.ai: ``{"known", "all", "some"}``.
+    """Skills Claude Code has synced from claude.ai: ``{"known", "all", "some", "unreadable"}``.
 
     ``known`` is false when nothing was synced here, syncing is off, or the
     folder could not be read, so a missing name proves nothing. ``some`` holds
-    names present for only one of several synced accounts.
+    names present for only one of several synced accounts; ``unreadable`` names
+    synced documents that could not be read as a regular file.
     """
     base, folders, complete = hygiene_plugins.synced_skill_folders(
         home if home is not None else paths.home_dir(), project)
     accounts: dict[str, dict[str, Path]] = {}
     unreadable: set[str] = set()
     for folder in folders:
-        inside = folder.relative_to(base).parts
-        accounts.setdefault(inside[0] if len(inside) > 1 else "", {})[folder.name] = folder
-        try:
-            read_regular_file(folder / "SKILL.md", MAX_SOURCE_FILE_BYTES)
-        except (OSError, ValueError):
-            unreadable.add(folder.name)
+        _add_synced_skill(folder, base, accounts, unreadable)
     every = {name: folder for group in accounts.values() for name, folder in group.items()}
     shared = {name for name in every if all(name in group for group in accounts.values())}
     return {
@@ -173,15 +179,12 @@ def account_skills(home=None, project=None) -> dict:
 
 def status_for(name: str, states: list[str], account: dict) -> str:
     """One status for a skill name from its project copies and the synced account."""
-    if "pushed" in states:
-        return "reaches"
-    if name in account.get("unreadable", ()):
-        return "unknown"
-    if name in account["all"]:
+    if "pushed" in states or name in account["all"]:
         return "reaches"
     if "committed" in states:
         return "not_pushed"
-    if "unknown" in states or name in account["some"] or not account["known"]:
+    uncertain = account["some"] | set(account.get("unreadable", ()))
+    if "unknown" in states or name in uncertain or not account["known"]:
         return "unknown"
     return "local_only"
 
@@ -212,15 +215,18 @@ def _reach_text(name: str, personal: list[Path], states: list[str], account: dic
     return "Reaches the cloud", text, None
 
 
-def _unknown_text(states: list[str], account: dict, name: str) -> str:
-    if "unknown" in states:
-        return "Sneck couldn’t read this project’s Git history, so it can’t tell whether the copy is committed"
+def _account_unknown_text(account: dict, name: str) -> str:
     if name in account.get("unreadable", ()):
         return "The synced copy of this skill on this computer can’t be read, so Sneck can’t tell whether your account has it"
     if name in account["some"]:
         return "Several claude.ai accounts have synced here and only some have this skill"
-    return ("Cloud sessions don’t read this computer’s skill folders. No complete claude.ai sync was "
-            "found here, so Sneck can’t tell whether your account has this skill")
+    return "Cloud sessions don’t read this computer’s skill folders. No complete claude.ai sync was found here, so Sneck can’t tell whether your account has this skill"
+
+
+def _unknown_text(states: list[str], account: dict, name: str) -> str:
+    if "unknown" in states:
+        return "Sneck couldn’t read this project’s Git history, so it can’t tell whether the copy is committed"
+    return _account_unknown_text(account, name)
 
 
 def _local_text(states: list[str]) -> str:
