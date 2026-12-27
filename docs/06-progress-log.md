@@ -6,6 +6,13 @@
 Earlier archived entries are no longer in the tree; git history keeps them. The
 live queue is @task.md. Retained historical sections are explicitly labeled below.
 
+## 2026-12-27: Weekly mutation run repaired
+
+**[NOTE]** The 2026-12-27 weekly mutation run failed before keeping a report: `tools/mutation.py` did not deselect
+`SharedWorkTests.test_instructions_are_normalized_once_and_again_after_an_edit`, whose mock call-count assertion
+fails under mutmut's trampolines. The test is now in `SOURCE_SHAPE_TESTS`, so it still runs in ordinary suites and is
+skipped only during mutation runs. A local mutmut smoke run exited 0.
+
 ## 2026-12-27: Release 1.1.0 made ready
 
 **[SPEC]** The branch `release/1.1.0` holds the release. The README opens with the problem, a 19-second clip and
